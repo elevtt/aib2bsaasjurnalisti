@@ -14,5 +14,3 @@
 - `img/` — иллюстрации
 - `vendor/` — просмотрщик 3D (model-viewer), работает без интернета
 
-## Публикация
-Папку `site` можно выложить как есть на Cloudflare Pages, Netlify или GitHub Pages.
