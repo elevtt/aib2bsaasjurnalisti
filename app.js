@@ -1,0 +1,326 @@
+(function(){
+const A = window.ARTICLES.slice();
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bySlug = Object.fromEntries(A.map(a => [a.slug, a]));
+const MODEL = 'models/black-tulip.glb';
+const groups = ['Все', ...Array.from(new Set(A.map(a => a.group)))];
+let state = { group: 'Все', q: '', sort: 'year' };
+
+function viewer(opts){
+  const o = Object.assign({ orbit: '28deg 76deg auto', hotspots: true, src: MODEL, alt: '3D-модель', kind: 'monument' }, opts||{});
+  return `<model-viewer src="${o.src}" ${o.kind==='house'?'data-house ':''}${o.kind==='tv'?'data-tv ':''}alt="${o.alt}"
+      camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="14deg"
+      camera-orbit="${o.orbit}" min-camera-orbit="auto 5deg auto" max-camera-orbit="auto 88deg auto"
+      field-of-view="32deg" exposure="1.15" shadow-intensity="1.1" shadow-softness=".8"
+      environment-image="neutral" interaction-prompt="auto" ar ar-modes="webxr scene-viewer quick-look">
+      ${o.kind==='monument' ? `
+      <button class="hs" slot="hotspot-letters" data-position="0.9m 0.85m 1.15m" data-normal="0m 0m 1m" data-visibility-attribute="visible">Надпись «АФГАН»</button>
+      <button class="hs" slot="hotspot-warrior" data-position="0m 4.0m -0.4m" data-normal="0m 0m 1m" data-visibility-attribute="visible">Воин</button>` : ''}
+    </model-viewer>`;
+}
+
+
+const MODEL_INFO = {
+  'veteran-afganistana': { kind:'monument', alt:'3D-модель памятника «Чёрный тюльпан» в Екатеринбурге', orbit:'28deg 78deg auto',
+    cap:'памятник «Чёрный тюльпан», Екатеринбург. Вращайте, приближайте.', slideCap:'Памятник «Чёрный тюльпан» · Екатеринбург' },
+  'znamya-pobedy': { kind:'house', alt:'3D-модель дома редакции «Знамя Победы», Сухой Лог', orbit:'-25deg 78deg auto',
+    cap:'дом редакции, ул. Пушкинская, 4, Сухой Лог. Окна иногда мигают. Тыл и торцы — условные.', slideCap:'Дом редакции · ул. Пушкинская, 4, Сухой Лог' },
+  'tv-dinur': { kind:'tv', alt:'3D-модель: от кинескопного телевизора к плазме, «ТВ ДИНУР»', orbit:'18deg 80deg auto',
+    cap:'от кинескопного телевизора к плазме с тем же логотипом. Через несколько секунд пойдут помехи.', slideCap:'От кинескопа к плазме · «ТВ ДИНУР»' }
+};
+function modelBlock(a){
+  const m = MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana'];
+  return `<div class="viewer">${viewer({src:a.model,kind:m.kind,alt:m.alt,orbit:m.orbit})}<div class="cap"><b>3D:</b> ${m.cap}</div></div>`;
+}
+
+function card(a){
+  return `<a class="card" href="#/a/${a.slug}">
+    <div class="pic">
+      ${a.model ? '<span class="badge3d">3D</span>' : ''}
+      ${a.active ? '' : '<span class="badge-off">не выходит</span>'}
+      <img src="${a.image}" alt="${esc(a.name)}" loading="lazy">
+    </div>
+    <div class="body">
+      <div class="meta">${esc(a.kind)} · с ${a.year}</div>
+      <h3>${esc(a.name)}</h3>
+      <div class="sub">${esc(a.city)}</div>
+      <div class="snip">${esc(a.created)}</div>
+    </div></a>`;
+}
+
+function filtered(){
+  const q = state.q.trim().toLowerCase();
+  let r = A.filter(a => (state.group === 'Все' || a.group === state.group) &&
+    (!q || (a.name + ' ' + a.city + ' ' + a.created + ' ' + a.merits + ' ' + a.now).toLowerCase().includes(q)));
+  r.sort(state.sort === 'year' ? (x,y) => x.year - y.year : (x,y) => x.name.replace(/[«»]/g,'').localeCompare(y.name.replace(/[«»]/g,''), 'ru'));
+  return r;
+}
+
+function renderGrid(){
+  const r = filtered();
+  document.getElementById('grid').innerHTML = r.length ? r.map(card).join('') : '<div class="empty">Ничего не найдено. Попробуйте изменить запрос.</div>';
+  document.getElementById('count').textContent = r.length + ' из ' + A.length;
+  document.querySelectorAll('.chip[data-g]').forEach(c => c.classList.toggle('on', c.dataset.g === state.group));
+  document.querySelectorAll('.chip[data-s]').forEach(c => c.classList.toggle('on', c.dataset.s === state.sort));
+}
+
+function home(){
+  const tl = A.slice().sort((x,y) => x.year - y.year);
+  app.innerHTML = `
+  <section class="hero"><div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">Свердловский творческий союз журналистов</div>
+      <div class="slide-info" id="slideInfo"></div>
+      <div class="hero-btns"><a class="btn" id="slideLink" href="#/catalog">Читать статью</a><a class="btn ghost" href="#/catalog">Каталог</a></div>
+    </div>
+    <div class="stage"><div class="stage-models" id="stageModels"></div>
+      <div class="stage-cap" id="stageCap"></div>
+      <button class="car-arrow l" id="carPrev" aria-label="Назад">‹</button><button class="car-arrow r" id="carNext" aria-label="Вперёд">›</button>
+    </div>
+    <div class="car-bar"><div class="car-dots" id="carDots"></div><div class="car-track"><i id="carFill"></i></div></div>
+  </div></section>
+
+  <section class="section" id="catalog"><div class="wrap">
+    <h2>Каталог изданий</h2>
+    <p class="lede">Одиннадцать статей в демонстрационной версии. Каждая построена по схеме: создание, заслуги и трудности, сегодняшний день.</p>
+    <hr class="rule">
+    <div class="filters">
+      ${groups.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join('')}
+      <input class="search" id="q" type="search" placeholder="Поиск по названию, городу, тексту…" value="${esc(state.q)}">
+      <button class="chip" data-s="year">По году</button><button class="chip" data-s="name">По алфавиту</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div></section>
+
+  <section class="section" id="timeline" style="background:var(--paper2)"><div class="wrap">
+    <h2>Хроника основания</h2>
+    <p class="lede">Когда появились издания из каталога.</p>
+    <div class="timeline">
+      ${tl.map(a => `<div class="tl-item"><div class="tl-year">${a.year}</div><a href="#/a/${a.slug}">${esc(a.name)}</a><small>${esc(a.kind)} · ${esc(a.city)}</small></div>`).join('')}
+    </div>
+  </div></section>`;
+  carousel();
+  renderGrid();
+  document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; renderGrid(); });
+  app.querySelectorAll('.chip[data-g]').forEach(c => c.onclick = () => { state.group = c.dataset.g; renderGrid(); });
+  app.querySelectorAll('.chip[data-s]').forEach(c => c.onclick = () => { state.sort = c.dataset.s; renderGrid(); });
+}
+
+
+const SLIDE_MS = 25000;
+const SLIDE_ORDER = ['veteran-afganistana','znamya-pobedy','tv-dinur'];
+
+let carTimer = null;
+function carousel(){
+  if (carTimer) cancelAnimationFrame(carTimer);
+  const slides = A.filter(a => a.model).sort((x,y) => {
+    const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
+    return (i<0?99:i) - (j<0?99:j);
+  });
+  if (!slides.length) return;
+  const info = document.getElementById('slideInfo'), box = document.getElementById('stageModels'),
+        cap = document.getElementById('stageCap'), fill = document.getElementById('carFill'),
+        dots = document.getElementById('carDots'), link = document.getElementById('slideLink'),
+        hero = document.querySelector('.hero');
+  dots.innerHTML = slides.map((s,i) => `<button data-i="${i}" aria-label="${esc(s.name)}"></button>`).join('');
+  let cur = -1, elapsed = 0, last = performance.now(), paused = false;
+  const brief = t => { t = String(t); if (t.length < 230) return t; const c = t.slice(0,230); const k = c.lastIndexOf('. '); return (k>80 ? c.slice(0,k+1) : c.replace(/\s+\S*$/,'') + '…'); };
+  function show(i){
+    i = (i + slides.length) % slides.length; cur = i; elapsed = 0;
+    const a = slides[i];
+    info.classList.add('out');
+    setTimeout(() => {
+      info.innerHTML = `<div class="si-kind">${esc(a.kind)} · ${esc(a.city)} · с ${a.year}</div><h1>${esc(a.name)}</h1><p>${esc(brief(a.created))}</p>`;
+      info.classList.remove('out');
+    }, 280);
+    link.href = '#/a/' + a.slug;
+    const mi = MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana'];
+    cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
+    const old = box.querySelector('.slide');
+    if (old) { old.classList.remove('in'); setTimeout(() => old.remove(), 700); }
+    const d = document.createElement('div'); d.className = 'slide';
+    d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit });
+    box.appendChild(d);
+    requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
+    dots.querySelectorAll('button').forEach((b,k) => b.classList.toggle('on', k === i));
+  }
+  dots.onclick = e => { const b = e.target.closest('button'); if (b) show(+b.dataset.i); };
+  document.getElementById('carPrev').onclick = () => show(cur - 1);
+  document.getElementById('carNext').onclick = () => show(cur + 1);
+  hero.onmouseenter = () => paused = true; hero.onmouseleave = () => paused = false;
+  function loop(now){
+    if (!document.body.contains(fill)) return;
+    const dt = now - last; last = now;
+    if (!paused && !document.hidden && slides.length > 1) elapsed += dt;
+    fill.style.transform = `scaleX(${Math.min(elapsed / SLIDE_MS, 1)})`;
+    if (elapsed >= SLIDE_MS) show(cur + 1);
+    carTimer = requestAnimationFrame(loop);
+  }
+  show(0); carTimer = requestAnimationFrame(loop);
+}
+
+function article(slug){
+  const a = bySlug[slug];
+  if (!a) { app.innerHTML = '<div class="wrap section"><h2>Статья не найдена</h2><a href="#/">На главную</a></div>'; return; }
+  const list = A.slice().sort((x,y) => x.year - y.year);
+  const i = list.findIndex(x => x.slug === slug);
+  const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
+  document.title = a.name.replace(/[«»]/g,'') + ' — Энциклопедия СМИ Свердловской области';
+  app.innerHTML = `
+  <article class="article"><div class="wrap">
+    <div class="crumbs"><a href="#/">Энциклопедия</a> / <a href="#/catalog">Каталог</a> / ${esc(a.kind)}</div>
+    <div class="art-head">
+      <div class="meta">${esc(a.kind)}</div>
+      <h1>${esc(a.name)}</h1>
+      <div class="facts"><span><b>Город:</b> ${esc(a.city)}</span><span><b>Основано:</b> ${a.year}</span><span><b>Статус:</b> ${a.active ? 'выходит' : 'не выходит'}</span></div>
+    </div>
+    <div class="art-grid">
+      <div class="text">
+        <section class="part"><h2 data-n="1">Создание</h2><p>${esc(a.created)}</p></section>
+        <section class="part"><h2 data-n="2">Заслуги и трудности</h2><p>${esc(a.merits)}</p></section>
+        <section class="part"><h2 data-n="3">Сейчас</h2><p>${esc(a.now)}</p></section>
+        ${a.author ? `<div class="byline">Подготовила ${esc(a.author)}</div>` : ''}
+      </div>
+      <aside class="side">
+        <div class="figure"><img src="${a.image}" alt="${esc(a.name)}"></div>
+        ${a.model ? modelBlock(a) : ''}
+      </aside>
+    </div>
+    <nav class="pn">
+      <a href="#/a/${prev.slug}"><small>← Раньше</small><span>${esc(prev.name)}</span></a>
+      <a class="r" href="#/a/${next.slug}"><small>Позже →</small><span>${esc(next.name)}</span></a>
+    </nav>
+  </div></article>`;
+  window.scrollTo(0,0);
+}
+
+function about(){
+  document.title = 'О проекте — Энциклопедия СМИ Свердловской области';
+  app.innerHTML = `<div class="wrap section about"><h2>О проекте</h2><hr class="rule">
+    <p>Энциклопедия собирает истории газет, телекомпаний и журналов Свердловской области. Каждая статья — словарная карточка до 700 знаков по единой схеме: создание, заслуги и трудности, сегодняшний день.</p>
+    <p>К статьям добавляются 3D-модели связанных объектов: памятников, зданий, предметов. Их можно вращать и приближать, а на телефоне — поставить на стол через дополненную реальность.</p>
+    <p>Свердловский творческий союз журналистов.</p></div>`;
+  window.scrollTo(0,0);
+}
+
+function route(){
+  const h = location.hash.replace(/^#\/?/, '');
+  document.querySelectorAll('.top nav a').forEach(n => n.classList.toggle('on', n.getAttribute('href') === '#/' + h));
+  if (h.startsWith('a/')) return article(h.slice(2));
+  if (h === 'about') return about();
+  document.title = 'Энциклопедия СМИ Свердловской области';
+  home();
+  if (h === 'catalog' || h === 'timeline') {
+    const el = document.getElementById(h); if (el) setTimeout(() => el.scrollIntoView(), 30);
+  } else window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', route);
+route();
+})();
+
+
+/* мигающие окна дома: редкое случайное включение/выключение групп Window_NN */
+(function(){
+  const ON=[1.0,0.78,0.42], OFF=[0,0,0];
+  function start(mv){
+    if (mv.__flk) return;
+    const mats = mv.model.materials.filter(m => /^Window_\d+/.test(m.name));
+    if (!mats.length) return;
+    mv.__flk = true;
+    const lit = new Map();
+    const set = (m,v) => { lit.set(m,v); m.setEmissiveFactor(v ? ON : OFF); };
+    mats.forEach(m => set(m, Math.random() < 0.12));
+    const tick = m => setTimeout(() => {
+      if (!document.body.contains(mv)) return;
+      const v = !lit.get(m);
+      set(m, v);
+      if (Math.random() < 0.1) { setTimeout(() => set(m, !v), 110); setTimeout(() => set(m, v), 260); }
+      tick(m);
+    }, 15000 + Math.random()*55000);
+    mats.forEach(m => setTimeout(() => tick(m), Math.random()*12000));
+  }
+  new MutationObserver(() => {
+    document.querySelectorAll('model-viewer[data-house]').forEach(mv => {
+      if (mv.__fl) return; mv.__fl = true;
+      mv.addEventListener('load', () => start(mv));
+      if (mv.loaded) start(mv);
+    });
+  }).observe(document.body, {childList:true, subtree:true});
+})();
+
+
+/* ТВ ДИНУР: кинескоп -> помехи -> плазма (анимация «Swap» в модели + текстуры помех) */
+(function(){
+  const LEVELS = 8;
+  function noiseFrames(logoUrl, w, h){
+    return new Promise(res => {
+      const img = new Image(); img.onload = () => {
+        const out = [];
+        for (let L = 1; L <= LEVELS; L++) for (let v = 0; v < 2; v++){
+          const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+          const k = L / LEVELS;
+          // горизонтальные сдвиги полос (срыв кадровой развёртки)
+          const band = 6;
+          for (let y = 0; y < h; y += band){
+            const sh = (Math.random() < k*0.55) ? (Math.random()-0.5) * w * 0.25 * k : 0;
+            g.drawImage(img, 0, y*img.height/h, img.width, band*img.height/h, sh, y, w, band);
+          }
+          const d = g.getImageData(0,0,w,h), p = d.data;
+          for (let i = 0; i < p.length; i += 4){
+            const n = (Math.random()*255 - 128) * k * 1.4 + (Math.random()<k*0.04 ? 255 : 0);
+            p[i] += n; p[i+1] += n; p[i+2] += n;
+          }
+          g.putImageData(d,0,0);
+          g.fillStyle = 'rgba(0,0,0,' + (0.12 + 0.2*k) + ')';
+          for (let y = (v*2)%4; y < h; y += 4) g.fillRect(0,y,w,1);
+          if (k > 0.5){ g.fillStyle = 'rgba(255,255,255,' + (k*0.25) + ')'; g.fillRect(0, Math.random()*h, w, h*0.06); }
+          out.push(c.toDataURL('image/jpeg', 0.8));
+        }
+        res(out);
+      };
+      img.src = logoUrl;
+    });
+  }
+  async function start(mv){
+    if (mv.__tvOn) return; mv.__tvOn = true;
+    const crt = mv.model.materials.find(m => m.name === 'Screen_CRT');
+    if (!crt) return;
+    mv.animationName = 'Swap'; mv.play(); mv.pause();
+    const A = 0.5, B = 1.5, setState = s => { mv.currentTime = s ? B : A; };
+    setState(false);
+    const urls = await noiseFrames('img/tvlogo_crt.png', 320, 240);
+    const tex = await Promise.all(urls.map(u => mv.createTexture(u)));
+    const clean = crt.emissiveTexture.texture;
+    const show = i => crt.emissiveTexture.setTexture(i < 0 ? clean : tex[i]);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const alive = () => document.body.contains(mv);
+    while (alive()){
+      setState(false); show(-1);
+      await wait(6500);
+      // помехи нарастают
+      const t0 = performance.now(), dur = 6500;
+      while (alive()){
+        const k = (performance.now() - t0) / dur; if (k >= 1) break;
+        const lvl = Math.min(LEVELS-1, Math.floor(k * k * LEVELS * 1.1));
+        show(lvl*2 + (Math.random() < 0.5 ? 1 : 0));
+        await wait(55 + Math.random()*60);
+      }
+      // пик помех -> резкая смена на плазму
+      for (let i = 0; i < 4 && alive(); i++){ show(LEVELS*2-1-(i%2)); await wait(50); }
+      setState(true);
+      await wait(10000);
+      // обратно к кинескопу через короткий всплеск помех
+      for (let i = 0; i < 3 && alive(); i++){ await wait(80); }
+      setState(false); show(LEVELS*2-1); await wait(120); show(-1);
+    }
+  }
+  new MutationObserver(() => {
+    document.querySelectorAll('model-viewer[data-tv]').forEach(mv => {
+      if (mv.__tvl) return; mv.__tvl = true;
+      mv.addEventListener('load', () => start(mv));
+      if (mv.loaded) start(mv);
+    });
+  }).observe(document.body, {childList:true, subtree:true});
+})();
