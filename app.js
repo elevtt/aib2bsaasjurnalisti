@@ -113,7 +113,7 @@ function home(){
 const SLIDE_MS = 25000;
 const SLIDE_ORDER = ['veteran-afganistana','znamya-pobedy','tv-dinur'];
 
-let carTimer = null;
+let carTimer = null, showToken = 0;
 function carousel(){
   if (carTimer) cancelAnimationFrame(carTimer);
   const arts = (window.ARTIFACTS||[]).filter(x => x.model);
@@ -138,8 +138,10 @@ function carousel(){
   function show(i){
     i = (i + slides.length) % slides.length; cur = i; elapsed = 0;
     const a = slides[i];
+    const token = ++showToken;
     info.classList.add('out');
     setTimeout(() => {
+      if (token !== showToken) return;   // пролистали дальше — этот текст уже не нужен
       info.innerHTML = a.isArt
         ? `<div class="si-kind">Раздел энциклопедии</div><h1>${esc(a.name)}</h1><p>${esc(a.text)}</p>`
         : `<div class="si-kind">${esc(a.kind)} · ${esc(a.city)} · с ${a.year}</div><h1>${esc(a.name)}</h1><p>${esc(brief(a.created))}</p>`;
@@ -150,8 +152,12 @@ function carousel(){
     const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, slideCap:'Артефакт · ' + a.cap }
                        : (MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana']);
     cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
-    const old = box.querySelector('.slide');
-    if (old) { old.classList.remove('in'); setTimeout(() => old.remove(), 700); }
+    // уходящие слайды: всё, что уже затухало, убираем сразу, текущий — плавно гасим
+    box.querySelectorAll('.slide.leaving').forEach(el => el.remove());
+    box.querySelectorAll('.slide:not(.leaving)').forEach(el => {
+      el.classList.add('leaving'); el.classList.remove('in');
+      setTimeout(() => el.remove(), 700);
+    });
     const d = document.createElement('div'); d.className = 'slide';
     d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit });
     box.appendChild(d);

@@ -202,7 +202,7 @@ html[data-theme=dark]{
 [data-theme=dark] .foot{color:#958c79}
 [data-theme=dark] .hero{background:radial-gradient(ellipse 70% 90% at 72% 45%,#221d16 0%,#13100c 45%,var(--dark) 80%)}
 /* плавная перекраска только во время переключения */
-html.theme-anim, html.theme-anim *:not(model-viewer):not(.rv){transition:background-color 1.25s ease .1s,color 1.25s ease .1s,border-color 1.25s ease .1s,fill 1.25s ease .1s !important}
+html.theme-anim, html.theme-anim *:not(model-viewer):not(.rv):not(.tt-knob):not(.tt-knob *){transition:background-color 1.25s ease .1s,color 1.25s ease .1s,border-color 1.25s ease .1s,fill 1.25s ease .1s !important}
 html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.25s ease .1s,color 1.25s ease .1s,border-color 1.25s ease .1s !important}
 @media (max-width:640px){
   .brand-text{display:none}
@@ -216,3 +216,9 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
 [data-theme=dark] .theme-toggle{background:#0b0a07;border-color:#4a4236}
 [data-theme=dark] .tt-knob{background:#3a3328;box-shadow:0 0 0 1px #5a4f3e}
 [data-theme=dark] .tt-moon{fill:#f3d27a}
+
+/* тумблер плавно едет и во время волны смены темы */
+.tt-knob{view-transition-name:tt-knob}
+::view-transition-group(tt-knob){animation-duration:.55s;animation-timing-function:cubic-bezier(.5,1.5,.4,1)}
+::view-transition-old(tt-knob),::view-transition-new(tt-knob){animation-duration:.45s}
+.slide.leaving{pointer-events:none}
