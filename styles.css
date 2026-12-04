@@ -211,3 +211,6 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
   .top nav{gap:12px;font-size:12px;white-space:nowrap}
   .top-left{gap:10px}
 }
+/* волна смены темы (View Transitions) */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
