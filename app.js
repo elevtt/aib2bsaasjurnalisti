@@ -205,7 +205,6 @@ function article(slug){
       <a class="r" href="#/a/${next.slug}"><small>Позже →</small><span>${esc(next.name)}</span></a>
     </nav>
   </div></article>`;
-  if (x.controls === 'dictaphone') dictaphoneControls(app.querySelector('.viewer.big model-viewer'));
   window.scrollTo(0,0);
 }
 
@@ -367,6 +366,34 @@ function route(){
     const el = document.getElementById(h); if (el) setTimeout(() => el.scrollIntoView(), 30);
   } else window.scrollTo(0,0);
 }
+
+/* Плавное появление блоков при прокрутке (как смена текста в карусели) */
+(function(){
+  const SEL = ['.section h2','.lede','.rule','.filters','.card','.tl-item','.empty',
+    '.crumbs','.art-head','.part','.byline','.figure','.side > .viewer','.pn a',
+    '.af-grid > *','.lead','.chips','.facts-dl','.wrap > p','.wrap > ul','.wrap > h2','.wrap > h3'].join(',');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el = e.target; el.classList.add('in'); io.unobserve(el);
+    el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; }, { once: true });
+  }), { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+  function scan(){
+    document.querySelectorAll(SEL).forEach(el => {
+      if (el.dataset.rv || el.closest('.hero')) return;
+      el.dataset.rv = '1'; el.classList.add('rv');
+      const sib = Array.from(el.parentNode.children).filter(c => c.matches(SEL));
+      const i = sib.indexOf(el);
+      if (i > 0) el.style.transitionDelay = (Math.min(i % 6, 5) * 70) + 'ms';
+      io.observe(el);
+    });
+  }
+  let t = 0;
+  new MutationObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(scan); })
+    .observe(document.getElementById('app'), { childList: true, subtree: true });
+  scan();
+})();
 window.addEventListener('hashchange', route);
 route();
 })();

@@ -161,3 +161,8 @@ img{max-width:100%;display:block}
 .hs.act[data-side=r]{transform:translate(62%,-18px)}
 .hs.act[data-side=l]:hover{transform:translate(-62%,-18px) scale(1.06)}
 .hs.act[data-side=r]:hover{transform:translate(62%,-18px) scale(1.06)}
+
+/* scroll reveal */
+.rv{opacity:0;translate:0 14px;transition:opacity .55s ease, translate .55s cubic-bezier(.2,.7,.2,1), transform .2s, box-shadow .2s}
+.rv.in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion: reduce){.rv{opacity:1;translate:none}}
