@@ -117,10 +117,12 @@ let carTimer = null;
 function carousel(){
   if (carTimer) cancelAnimationFrame(carTimer);
   const arts = (window.ARTIFACTS||[]).filter(x => x.model);
-  const artSlide = arts.length ? [{ isArt:true, slug:'artifacts', model:arts[0].model, name:'Артефакты',
-      kind:'Раздел', orbit: arts[0].carouselOrbit || arts[0].orbit,
-      text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + arts[0].name.replace(/^./, c => c.toLowerCase()) + '.',
-      cap: arts[0].name }] : [];
+  // случайный экспонат при каждой загрузке страницы
+  const pick = arts.length ? arts[Math.floor(Math.random() * arts.length)] : null;
+  const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.model, name:'Артефакты',
+      kind:'Раздел', orbit: pick.carouselOrbit || pick.orbit,
+      text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + pick.name.replace(/^./, c => c.toLowerCase()) + '.',
+      cap: pick.name, artSlug: pick.slug }] : [];
   const slides = artSlide.concat(A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
@@ -143,8 +145,8 @@ function carousel(){
         : `<div class="si-kind">${esc(a.kind)} · ${esc(a.city)} · с ${a.year}</div><h1>${esc(a.name)}</h1><p>${esc(brief(a.created))}</p>`;
       info.classList.remove('out');
     }, 280);
-    link.href = a.isArt ? '#/artifacts' : '#/a/' + a.slug;
-    link.textContent = a.isArt ? 'Смотреть артефакты' : 'Читать статью';
+    link.href = a.isArt ? '#/artifact/' + a.artSlug : '#/a/' + a.slug;
+    link.textContent = a.isArt ? 'Смотреть артефакт' : 'Читать статью';
     const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, slideCap:'Артефакт · ' + a.cap }
                        : (MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana']);
     cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
