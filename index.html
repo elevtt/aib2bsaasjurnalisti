@@ -6,15 +6,21 @@
 <title>Энциклопедия СМИ Свердловской области</title>
 <meta name="description" content="Энциклопедия газет, телевидения и журналов Свердловской области. Свердловский творческий союз журналистов.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%274%27 fill=%27%2317140f%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2714%27 font-family=%27Georgia%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27%23f3eee2%27%3EСМИ%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=8">
+<script>try{if(localStorage.getItem("smi-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+<link rel="stylesheet" href="styles.css?v=9">
 <script type="module" src="vendor/model-viewer.min.js"></script>
 </head>
 <body>
 <header class="top">
+  <div class="top-left">
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Ночная версия" aria-pressed="false" title="Ночная версия">
+    <span class="tt-knob"><svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></svg><svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span>
+  </button>
   <a class="brand" href="#/" aria-label="На главную">
     <span class="brand-mark">СМИ</span>
     <span class="brand-text"><b>Энциклопедия СМИ</b><small>Свердловская область</small></span>
   </a>
+  </div>
   <nav>
     <a href="#/catalog">Каталог</a>
     <a href="#/timeline">Хроника</a>
@@ -33,8 +39,9 @@
   <div class="foot-note">Тексты статей — по материалам союза. 3D-модели и вёрстка — демонстрационная версия.</div>
 </footer>
 
-<script src="data.js?v=8"></script>
-<script src="artifacts.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="artifacts.js?v=9"></script>
+<script src="app.js?v=9"></script>
+<script src="theme.js?v=9"></script>
 </body>
 </html>
