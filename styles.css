@@ -151,3 +151,13 @@ img{max-width:100%;display:block}
 .facts-dl dt{color:var(--muted)}.facts-dl dd{margin:0;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
 @media(max-width:900px){.af-grid{grid-template-columns:1fr}}
+
+.hs.act{background:var(--accent);color:#fff;padding:7px 12px 7px 10px;transition:transform .15s, background .2s}
+.hs.act::before{background:#fff}
+.hs.act:hover{transform:scale(1.06)}
+.hs.act.on{background:#1f1f1f;color:#fff}
+.hs.act.on::before{background:#ff3b2f;box-shadow:0 0 6px #ff3b2f}
+.hs.act[data-side=l]{transform:translate(-62%,-18px)}
+.hs.act[data-side=r]{transform:translate(62%,-18px)}
+.hs.act[data-side=l]:hover{transform:translate(-62%,-18px) scale(1.06)}
+.hs.act[data-side=r]:hover{transform:translate(62%,-18px) scale(1.06)}

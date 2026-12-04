@@ -14,7 +14,7 @@ function viewer(opts){
       camera-orbit="${o.orbit}" min-camera-orbit="auto 5deg auto" max-camera-orbit="auto 88deg auto"
       field-of-view="32deg" exposure="${o.exposure||1.15}" shadow-intensity="1.1" shadow-softness=".8"
       environment-image="neutral" interaction-prompt="auto" ar ar-modes="webxr scene-viewer quick-look">
-      ${(o.spots||[]).map((s,i)=>`<button class="hs" slot="hotspot-s${i}" data-position="${s.pos}" data-normal="${s.normal}" data-visibility-attribute="visible">${s.label}</button>`).join('')}
+      ${(o.spots||[]).map((s,i)=>`<button class="hs${s.action?' act':''}" ${s.action?`data-action="${s.action}" data-side="${s.side||''}" `:''}slot="hotspot-s${i}" data-position="${s.pos}" data-normal="${s.normal}" data-visibility-attribute="visible">${s.label}</button>`).join('')}
       ${o.kind==='monument' ? `
       <button class="hs" slot="hotspot-letters" data-position="0.9m 0.85m 1.15m" data-normal="0m 0m 1m" data-visibility-attribute="visible">Надпись «АФГАН»</button>
       <button class="hs" slot="hotspot-warrior" data-position="0m 4.0m -0.4m" data-normal="0m 0m 1m" data-visibility-attribute="visible">Воин</button>` : ''}
@@ -119,7 +119,7 @@ function carousel(){
   const arts = (window.ARTIFACTS||[]).filter(x => x.model);
   const artSlide = arts.length ? [{ isArt:true, slug:'artifacts', model:arts[0].model, name:'Артефакты',
       kind:'Раздел', orbit: arts[0].carouselOrbit || arts[0].orbit,
-      text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Первый экспонат — ' + arts[0].name.replace(/^./, c => c.toLowerCase()) + '.',
+      text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + arts[0].name.replace(/^./, c => c.toLowerCase()) + '.',
       cap: arts[0].name }] : [];
   const slides = artSlide.concat(A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
@@ -203,7 +203,54 @@ function article(slug){
       <a class="r" href="#/a/${next.slug}"><small>Позже →</small><span>${esc(next.name)}</span></a>
     </nav>
   </div></article>`;
+  if (x.controls === 'dictaphone') dictaphoneControls(app.querySelector('.viewer.big model-viewer'));
   window.scrollTo(0,0);
+}
+
+/* Диктофон: кнопки-подсказки управляют анимациями модели */
+function dictaphoneControls(mv){
+  if (!mv) return;
+  let playing = false, open = false, led = null, closeTimer = null;
+  const setLed = on => {
+    if (!led) return;
+    led.setEmissiveFactor(on ? [1, 0.08, 0.05] : [0, 0, 0]);
+    led.pbrMetallicRoughness.setBaseColorFactor(on ? [1, 0.12, 0.08, 1] : [0.16, 0.02, 0.02, 1]);
+  };
+  const sync = () => mv.querySelectorAll('.hs.act').forEach(b => b.classList.toggle('on',
+      (b.dataset.action === 'play' && playing) || (b.dataset.action === 'eject' && open)));
+  mv.addEventListener('load', () => {
+    led = mv.model && mv.model.materials.find(m => m.name === 'DG_LED');
+    setLed(false);
+  });
+  function play(){
+    if (playing) return;
+    mv.autoRotate = false;
+    if (open){
+      mv.detachAnimation('DoorOpen', { fade: false });
+      mv.appendAnimation('DoorClose', { repetitions: 1, fade: false });
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => mv.detachAnimation('DoorClose', { fade: false }), 700);
+      open = false;
+    }
+    mv.appendAnimation('Spin', { repetitions: Infinity, fade: 0.25 });
+    playing = true; setLed(true); sync();
+  }
+  function eject(){
+    mv.autoRotate = false;
+    if (playing){ mv.detachAnimation('Spin', { fade: 0.35 }); playing = false; setLed(false); }
+    if (!open){
+      clearTimeout(closeTimer);
+      mv.detachAnimation('DoorClose', { fade: false });
+      mv.appendAnimation('DoorOpen', { repetitions: 1, fade: false });
+      open = true;
+    }
+    sync();
+  }
+  mv.addEventListener('click', e => {
+    const b = e.target.closest('.hs.act'); if (!b) return;
+    e.stopPropagation();
+    (b.dataset.action === 'play' ? play : eject)();
+  });
 }
 
 
@@ -237,7 +284,7 @@ function artifactPage(slug){
     <div class="art-head"><div class="meta">${esc(x.kind)} · ${esc(x.type)}</div><h1>${esc(x.name)}</h1></div>
     <div class="af-grid">
       <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:.85})}
-        <div class="cap"><b>3D:</b> вращайте, приближайте; точки на модели подписывают части аппарата.</div></div>
+        <div class="cap"><b>3D:</b> ${esc(x.cap || 'вращайте, приближайте; точки на модели подписывают части аппарата.')}</div></div>
       <div class="text">
         <p class="lead">${esc(x.desc)}</p>
         <dl class="facts-dl">${x.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>
@@ -246,7 +293,54 @@ function artifactPage(slug){
     </div>
     <nav class="pn"><a href="#/artifacts"><small>← Назад</small><span>Все артефакты</span></a></nav>
   </div></article>`;
+  if (x.controls === 'dictaphone') dictaphoneControls(app.querySelector('.viewer.big model-viewer'));
   window.scrollTo(0,0);
+}
+
+/* Диктофон: кнопки-подсказки управляют анимациями модели */
+function dictaphoneControls(mv){
+  if (!mv) return;
+  let playing = false, open = false, led = null, closeTimer = null;
+  const setLed = on => {
+    if (!led) return;
+    led.setEmissiveFactor(on ? [1, 0.08, 0.05] : [0, 0, 0]);
+    led.pbrMetallicRoughness.setBaseColorFactor(on ? [1, 0.12, 0.08, 1] : [0.16, 0.02, 0.02, 1]);
+  };
+  const sync = () => mv.querySelectorAll('.hs.act').forEach(b => b.classList.toggle('on',
+      (b.dataset.action === 'play' && playing) || (b.dataset.action === 'eject' && open)));
+  mv.addEventListener('load', () => {
+    led = mv.model && mv.model.materials.find(m => m.name === 'DG_LED');
+    setLed(false);
+  });
+  function play(){
+    if (playing) return;
+    mv.autoRotate = false;
+    if (open){
+      mv.detachAnimation('DoorOpen', { fade: false });
+      mv.appendAnimation('DoorClose', { repetitions: 1, fade: false });
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => mv.detachAnimation('DoorClose', { fade: false }), 700);
+      open = false;
+    }
+    mv.appendAnimation('Spin', { repetitions: Infinity, fade: 0.25 });
+    playing = true; setLed(true); sync();
+  }
+  function eject(){
+    mv.autoRotate = false;
+    if (playing){ mv.detachAnimation('Spin', { fade: 0.35 }); playing = false; setLed(false); }
+    if (!open){
+      clearTimeout(closeTimer);
+      mv.detachAnimation('DoorClose', { fade: false });
+      mv.appendAnimation('DoorOpen', { repetitions: 1, fade: false });
+      open = true;
+    }
+    sync();
+  }
+  mv.addEventListener('click', e => {
+    const b = e.target.closest('.hs.act'); if (!b) return;
+    e.stopPropagation();
+    (b.dataset.action === 'play' ? play : eject)();
+  });
 }
 
 function about(){
