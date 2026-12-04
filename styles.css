@@ -166,3 +166,10 @@ img{max-width:100%;display:block}
 .rv{opacity:0;translate:0 14px;transition:opacity .55s ease, translate .55s cubic-bezier(.2,.7,.2,1), transform .2s, box-shadow .2s}
 .rv.in{opacity:1;translate:0 0}
 @media (prefers-reduced-motion: reduce){.rv{opacity:1;translate:none}}
+
+/* карусель: сцена до правого края экрана, без видимой рамки */
+.hero{background:radial-gradient(ellipse 70% 90% at 72% 45%,#2c261d 0%,#1a1611 45%,var(--dark) 80%)}
+.stage{margin-right:min(0px, calc((var(--maxw) - 100vw) / 2))}
+.stage model-viewer,.slide model-viewer{background:transparent}
+.stage model-viewer:focus,.stage model-viewer:focus-visible{outline:none}
+@media (max-width:860px){.stage{margin-right:0}}
