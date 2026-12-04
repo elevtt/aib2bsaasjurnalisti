@@ -142,3 +142,12 @@ img{max-width:100%;display:block}
 .car-dots button.on{background:#efe9da}
 .car-track{flex:1;height:3px;background:rgba(255,255,255,.14);border-radius:2px;overflow:hidden}
 .car-track i{display:block;height:100%;background:rgba(239,233,218,.6);transform-origin:left;transform:scaleX(0)}
+
+/* artifacts */
+.lead{font-size:19px;line-height:1.55;color:#3b352a;max-width:62ch}
+.af-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,5vw,56px);align-items:start;margin-top:8px}
+.viewer.big model-viewer{height:min(64vh,560px)}
+.facts-dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:22px 0;font:15px var(--sans)}
+.facts-dl dt{color:var(--muted)}.facts-dl dd{margin:0;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+@media(max-width:900px){.af-grid{grid-template-columns:1fr}}

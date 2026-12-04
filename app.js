@@ -12,8 +12,9 @@ function viewer(opts){
   return `<model-viewer src="${o.src}" ${o.kind==='house'?'data-house ':''}${o.kind==='tv'?'data-tv ':''}alt="${o.alt}"
       camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="14deg"
       camera-orbit="${o.orbit}" min-camera-orbit="auto 5deg auto" max-camera-orbit="auto 88deg auto"
-      field-of-view="32deg" exposure="1.15" shadow-intensity="1.1" shadow-softness=".8"
+      field-of-view="32deg" exposure="${o.exposure||1.15}" shadow-intensity="1.1" shadow-softness=".8"
       environment-image="neutral" interaction-prompt="auto" ar ar-modes="webxr scene-viewer quick-look">
+      ${(o.spots||[]).map((s,i)=>`<button class="hs" slot="hotspot-s${i}" data-position="${s.pos}" data-normal="${s.normal}" data-visibility-attribute="visible">${s.label}</button>`).join('')}
       ${o.kind==='monument' ? `
       <button class="hs" slot="hotspot-letters" data-position="0.9m 0.85m 1.15m" data-normal="0m 0m 1m" data-visibility-attribute="visible">Надпись «АФГАН»</button>
       <button class="hs" slot="hotspot-warrior" data-position="0m 4.0m -0.4m" data-normal="0m 0m 1m" data-visibility-attribute="visible">Воин</button>` : ''}
@@ -196,6 +197,49 @@ function article(slug){
   window.scrollTo(0,0);
 }
 
+
+const ART = (window.ARTIFACTS||[]).slice();
+function artCard(x){
+  return `<a class="card" href="#/artifact/${x.slug}">
+    <div class="pic"><span class="badge3d">3D</span><img src="${x.poster}" alt="${esc(x.name)}" loading="lazy"></div>
+    <div class="body"><div class="meta">${esc(x.kind)} · ${esc(x.type)}</div><h3>${esc(x.name)}</h3>
+    <div class="snip">${esc(x.desc)}</div></div></a>`;
+}
+function artifacts(){
+  document.title = 'Артефакты — Энциклопедия СМИ Свердловской области';
+  const types = ['Все', ...Array.from(new Set(ART.map(x => x.type)))];
+  app.innerHTML = `<div class="wrap section"><h2>Артефакты</h2><hr class="rule">
+    <p class="lead">Предметы, связанные с историей изданий: техника редакций, документы, награды. Каждый можно покрутить, приблизить и рассмотреть вблизи.</p>
+    <div class="chips" id="atypes">${types.map((t,i)=>`<button class="chip${i?'':' on'}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="grid" id="agrid"></div></div>`;
+  const draw = t => { document.getElementById('agrid').innerHTML = ART.filter(x => t==='Все' || x.type===t).map(artCard).join(''); };
+  draw('Все');
+  document.getElementById('atypes').onclick = e => { const b = e.target.closest('.chip'); if(!b) return;
+    document.querySelectorAll('#atypes .chip').forEach(c => c.classList.toggle('on', c===b)); draw(b.dataset.t); };
+  window.scrollTo(0,0);
+}
+function artifactPage(slug){
+  const x = ART.find(y => y.slug === slug);
+  if (!x) { app.innerHTML = '<div class="wrap section"><h2>Артефакт не найден</h2><a href="#/artifacts">Все артефакты</a></div>'; return; }
+  document.title = x.name + ' — Артефакты';
+  const pub = x.publication && bySlug[x.publication];
+  app.innerHTML = `<article class="article"><div class="wrap">
+    <div class="crumbs"><a href="#/">Энциклопедия</a> / <a href="#/artifacts">Артефакты</a> / ${esc(x.type)}</div>
+    <div class="art-head"><div class="meta">${esc(x.kind)} · ${esc(x.type)}</div><h1>${esc(x.name)}</h1></div>
+    <div class="af-grid">
+      <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:.85})}
+        <div class="cap"><b>3D:</b> вращайте, приближайте; точки на модели подписывают части аппарата.</div></div>
+      <div class="text">
+        <p class="lead">${esc(x.desc)}</p>
+        <dl class="facts-dl">${x.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>
+        ${pub ? `<p><b>Связанное издание:</b> <a href="#/a/${pub.slug}">${esc(pub.name)}</a></p>` : ''}
+      </div>
+    </div>
+    <nav class="pn"><a href="#/artifacts"><small>← Назад</small><span>Все артефакты</span></a></nav>
+  </div></article>`;
+  window.scrollTo(0,0);
+}
+
 function about(){
   document.title = 'О проекте — Энциклопедия СМИ Свердловской области';
   app.innerHTML = `<div class="wrap section about"><h2>О проекте</h2><hr class="rule">
@@ -210,6 +254,8 @@ function route(){
   document.querySelectorAll('.top nav a').forEach(n => n.classList.toggle('on', n.getAttribute('href') === '#/' + h));
   if (h.startsWith('a/')) return article(h.slice(2));
   if (h === 'about') return about();
+  if (h === 'artifacts') return artifacts();
+  if (h.startsWith('artifact/')) return artifactPage(h.slice(9));
   document.title = 'Энциклопедия СМИ Свердловской области';
   home();
   if (h === 'catalog' || h === 'timeline') {
