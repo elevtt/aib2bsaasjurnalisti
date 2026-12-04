@@ -116,10 +116,15 @@ const SLIDE_ORDER = ['veteran-afganistana','znamya-pobedy','tv-dinur'];
 let carTimer = null;
 function carousel(){
   if (carTimer) cancelAnimationFrame(carTimer);
-  const slides = A.filter(a => a.model).sort((x,y) => {
+  const arts = (window.ARTIFACTS||[]).filter(x => x.model);
+  const artSlide = arts.length ? [{ isArt:true, slug:'artifacts', model:arts[0].model, name:'Артефакты',
+      kind:'Раздел', orbit: arts[0].carouselOrbit || arts[0].orbit,
+      text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Первый экспонат — ' + arts[0].name.replace(/^./, c => c.toLowerCase()) + '.',
+      cap: arts[0].name }] : [];
+  const slides = artSlide.concat(A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
-  });
+  }));
   if (!slides.length) return;
   const info = document.getElementById('slideInfo'), box = document.getElementById('stageModels'),
         cap = document.getElementById('stageCap'), fill = document.getElementById('carFill'),
@@ -133,11 +138,15 @@ function carousel(){
     const a = slides[i];
     info.classList.add('out');
     setTimeout(() => {
-      info.innerHTML = `<div class="si-kind">${esc(a.kind)} · ${esc(a.city)} · с ${a.year}</div><h1>${esc(a.name)}</h1><p>${esc(brief(a.created))}</p>`;
+      info.innerHTML = a.isArt
+        ? `<div class="si-kind">Раздел энциклопедии</div><h1>${esc(a.name)}</h1><p>${esc(a.text)}</p>`
+        : `<div class="si-kind">${esc(a.kind)} · ${esc(a.city)} · с ${a.year}</div><h1>${esc(a.name)}</h1><p>${esc(brief(a.created))}</p>`;
       info.classList.remove('out');
     }, 280);
-    link.href = '#/a/' + a.slug;
-    const mi = MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana'];
+    link.href = a.isArt ? '#/artifacts' : '#/a/' + a.slug;
+    link.textContent = a.isArt ? 'Смотреть артефакты' : 'Читать статью';
+    const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, slideCap:'Артефакт · ' + a.cap }
+                       : (MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana']);
     cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
     const old = box.querySelector('.slide');
     if (old) { old.classList.remove('in'); setTimeout(() => old.remove(), 700); }
