@@ -148,6 +148,7 @@ function typewriterControls(mv){
     e.preventDefault();
     press(hit[0], hit[0].lo ? hit[1] : undefined);
   }
+  function onKeyUp(e){ if (typing && (e.code === 'Space' || e.key === 'Enter')) e.preventDefault(); }
   /* клик мышью по клавише модели (без перетаскивания) */
   let down = null;
   mv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
@@ -169,7 +170,10 @@ function typewriterControls(mv){
   panel.innerHTML = `<span>Печатайте на клавиатуре или нажимайте клавиши модели. Enter — новая строка, Esc — выйти.</span>
     <button type="button" data-tw="sheet">Новый лист</button>`;
   viewer.appendChild(panel);
-  panel.querySelector('[data-tw=sheet]').addEventListener('click', () => { lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
+  const sheetBtn = panel.querySelector('[data-tw=sheet]');
+  // кнопки не должны забирать фокус: иначе пробел/Enter при печати «нажимают» их ещё раз
+  sheetBtn.addEventListener('mousedown', e => e.preventDefault());
+  sheetBtn.addEventListener('click', () => { sheetBtn.blur(); lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
   function start(){
     typing = true;
     saved = { orbit: mv.cameraOrbit, target: mv.cameraTarget, rot: mv.autoRotate };
@@ -177,10 +181,12 @@ function typewriterControls(mv){
     mv.cameraTarget = '0m 0.11m -0.03m'; mv.cameraOrbit = '0deg 54deg 0.72m';
     setupPaper(); moveCarriage(carOffset(col)); panel.hidden = false; sync();
     document.addEventListener('keydown', onKey);
+    document.addEventListener('keyup', onKeyUp);
   }
   function stop(){
     typing = false; panel.hidden = true; sync(); moveCarriage(0);
     document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keyup', onKeyUp);
   }
   function sync(){
     mv.querySelectorAll('.hs.act[data-action=type]').forEach(b => {
@@ -190,7 +196,7 @@ function typewriterControls(mv){
   }
   mv.addEventListener('click', e => {
     const b = e.target.closest('.hs.act[data-action=type]'); if (!b) return;
-    e.stopPropagation(); typing ? stop() : start();
+    e.stopPropagation(); b.blur(); typing ? stop() : start();
   });
   window.addEventListener('hashchange', stop, { once: true });
 }
