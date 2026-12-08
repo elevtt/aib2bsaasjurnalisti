@@ -18,6 +18,7 @@ function faxControls(mv){
     const th = Object.getOwnPropertySymbols(tex.source).map(k => tex.source[k]).find(v => v && v.isTexture);
     FLIP = th ? th.flipY !== false : true;
     mat.pbrMetallicRoughness.baseColorTexture.setTexture(tex);
+    mat.pbrMetallicRoughness.setBaseColorFactor([1, 1, 1, 1]);   // выходной лист в модели скрыт, пока нет копии
     try { tex.sampler.setWrapS(33071); tex.sampler.setWrapT(33071); tex.sampler.setMinFilter(9729); } catch (e) {}
     return { tex, cv, ctx: cv.getContext('2d'), w, h, mat };
   }

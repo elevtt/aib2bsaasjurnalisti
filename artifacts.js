@@ -67,6 +67,7 @@ window.ARTIFACTS = [
     orbit: "60deg 62deg 0.85m",
     carouselOrbit: "60deg 66deg auto",
     controls: "fax",
+    exposure: .72,
     cap: "нажмите «📠 Отправить факс», напишите заметку — аппарат наберёт номер, «споёт» соединение и передаст лист; из щели выйдет факсимильная копия.",
     publication: null,
     year: "",

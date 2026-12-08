@@ -122,7 +122,7 @@ function carousel(){
   const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.model, name:'Артефакты',
       kind:'Раздел', orbit: pick.carouselOrbit || pick.orbit,
       text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + pick.name.replace(/^./, c => c.toLowerCase()) + '.',
-      cap: pick.name, artSlug: pick.slug }] : [];
+      cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85 }] : [];
   const slides = artSlide.concat(A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
@@ -149,7 +149,7 @@ function carousel(){
     }, 280);
     link.href = a.isArt ? '#/artifact/' + a.artSlug : '#/a/' + a.slug;
     link.textContent = a.isArt ? 'Смотреть артефакт' : 'Читать статью';
-    const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, slideCap:'Артефакт · ' + a.cap }
+    const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, exposure:a.exposure, slideCap:'Артефакт · ' + a.cap }
                        : (MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana']);
     cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
     // уходящие слайды: всё, что уже затухало, убираем сразу, текущий — плавно гасим
@@ -159,7 +159,7 @@ function carousel(){
       setTimeout(() => el.remove(), 700);
     });
     const d = document.createElement('div'); d.className = 'slide';
-    d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit });
+    d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit, exposure: mi.exposure });
     box.appendChild(d);
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
     dots.querySelectorAll('button').forEach((b,k) => b.classList.toggle('on', k === i));
@@ -245,7 +245,7 @@ function artifactPage(slug){
     <div class="crumbs"><a href="#/">Энциклопедия</a> / <a href="#/artifacts">Артефакты</a> / ${esc(x.type)}</div>
     <div class="art-head"><div class="meta">${esc(x.kind)} · ${esc(x.type)}</div><h1>${esc(x.name)}</h1></div>
     <div class="af-grid">
-      <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:.85})}
+      <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:x.exposure||.85})}
         <div class="cap"><b>3D:</b> ${esc(x.cap || 'вращайте, приближайте; точки на модели подписывают части аппарата.')}</div></div>
       <div class="text">
         <p class="lead">${esc(x.desc)}</p>
