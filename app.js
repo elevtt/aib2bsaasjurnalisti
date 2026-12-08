@@ -257,6 +257,7 @@ function artifactPage(slug){
   </div></article>`;
   if (x.controls === 'dictaphone') dictaphoneControls(app.querySelector('.viewer.big model-viewer'));
   if (x.controls === 'typewriter') typewriterControls(app.querySelector('.viewer.big model-viewer'));
+  if (x.controls === 'fax') faxControls(app.querySelector('.viewer.big model-viewer'));
   window.scrollTo(0,0);
 }
 

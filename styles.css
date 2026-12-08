@@ -229,3 +229,10 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
 .tw-panel button{flex:none;background:var(--accent);color:#fff;border:0;border-radius:20px;padding:7px 14px;font:600 12px var(--sans,system-ui);cursor:pointer}
 .viewer.typing model-viewer{cursor:pointer}
 .viewer.typing .hs:not(.act){display:none}
+
+/* факс: панель отправки */
+.fax-panel{flex-direction:column;align-items:stretch}
+.fax-panel textarea{width:100%;box-sizing:border-box;resize:none;border:0;border-radius:6px;padding:8px 10px;font:14px/1.35 "Courier New",monospace;background:#f3f1ea;color:#1f1d1a}
+.fax-btns{display:flex;gap:8px;justify-content:flex-end}
+.tw-panel button.ghost{background:transparent;border:1px solid rgba(239,233,218,.5)}
+.tw-panel button:disabled{opacity:.45;cursor:default}
