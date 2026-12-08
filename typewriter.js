@@ -82,19 +82,40 @@ function typewriterControls(mv){
     animatePaper();
   }
 
+  /* --- каретка: едет влево с каждым знаком, точка печати остаётся в центре --- */
+  let carNode = null, scene3 = null, carX = 0, carTarget = 0, carRaf = 0;
+  const carOffset = c => -(-0.105 + (LEFT + c * CW) / MM / 1000);
+  function findCarriage(){
+    if (carNode) return carNode;
+    scene3 = Object.getOwnPropertySymbols(mv).map(k => mv[k]).find(v => v && v.isScene);
+    if (scene3) scene3.traverse(o => { if (o.name === 'TW_Carriage') carNode = o; });
+    return carNode;
+  }
+  function moveCarriage(x){
+    carTarget = x; if (!findCarriage() || carRaf) return;
+    const step = () => {
+      carX += (carTarget - carX) * 0.35;
+      if (Math.abs(carTarget - carX) < 0.00005) carX = carTarget;
+      carNode.position.x = carX;
+      scene3.queueRender && scene3.queueRender();
+      carRaf = carX !== carTarget ? requestAnimationFrame(step) : 0;
+    };
+    carRaf = requestAnimationFrame(step);
+  }
+
   /* --- нажатия --- */
   let shift = false, lock = false;
   function anim(name){
     mv.detachAnimation(name, { fade: false });
     mv.appendAnimation(name, { repetitions: 1, fade: false });
   }
-  function newLine(){ lines.push([]); col = 0; if (lines.length > 60) lines.shift(); animatePaper(); }
+  function newLine(){ lines.push([]); col = 0; if (lines.length > 60) lines.shift(); animatePaper(); anim('Return'); moveCarriage(carOffset(0)); }
   function typeChar(ch){
     if (col >= COLS) newLine();
     const ln = lines[lines.length - 1];
     if (ch !== ' ') ln[col] = { ch, col, dx: (Math.random() - .5) * 1.2, dy: (Math.random() - .5) * 1.4,
                                 g: 20 + (Math.random() * 45 | 0), a: (0.78 + Math.random() * 0.22).toFixed(2) };
-    col++; draw();
+    col++; draw(); moveCarriage(carOffset(col));
   }
   function press(k, viaShift){
     if (!typing) return;
@@ -102,7 +123,7 @@ function typewriterControls(mv){
     if (k.fn === 'space') return typeChar(' ');
     if (k.fn === 'shift') { shift = !shift; return; }
     if (k.fn === 'lock') { lock = !lock; return; }
-    if (k.fn === 'tab') { col = Math.min(COLS - 1, (Math.floor(col / 8) + 1) * 8); return; }
+    if (k.fn === 'tab') { col = Math.min(COLS - 1, (Math.floor(col / 8) + 1) * 8); moveCarriage(carOffset(col)); return; }
     if (k.fn === 'margin') return;
     const up = viaShift !== undefined ? viaShift : (shift || lock);
     typeChar(up ? k.up : k.lo);
@@ -110,8 +131,8 @@ function typewriterControls(mv){
   }
   function backspace(){
     const ln = lines[lines.length - 1];
-    if (col > 0) { col--; ln[col] = undefined; draw(); }
-    else if (lines.length > 1) { lines.pop(); col = lines[lines.length - 1].length; animatePaper(); }
+    if (col > 0) { col--; ln[col] = undefined; draw(); moveCarriage(carOffset(col)); }
+    else if (lines.length > 1) { lines.pop(); col = lines[lines.length - 1].length; animatePaper(); moveCarriage(carOffset(col)); }
   }
   function onKey(e){
     if (!typing || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -148,17 +169,17 @@ function typewriterControls(mv){
   panel.innerHTML = `<span>Печатайте на клавиатуре или нажимайте клавиши модели. Enter — новая строка, Esc — выйти.</span>
     <button type="button" data-tw="sheet">Новый лист</button>`;
   viewer.appendChild(panel);
-  panel.querySelector('[data-tw=sheet]').addEventListener('click', () => { lines = [[]]; col = 0; shown = 0; animatePaper(); });
+  panel.querySelector('[data-tw=sheet]').addEventListener('click', () => { lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
   function start(){
     typing = true;
     saved = { orbit: mv.cameraOrbit, target: mv.cameraTarget, rot: mv.autoRotate };
     mv.autoRotate = false; mv.resetTurntableRotation && mv.resetTurntableRotation(0);
     mv.cameraTarget = '0m 0.11m -0.03m'; mv.cameraOrbit = '0deg 54deg 0.72m';
-    setupPaper(); panel.hidden = false; sync();
+    setupPaper(); moveCarriage(carOffset(col)); panel.hidden = false; sync();
     document.addEventListener('keydown', onKey);
   }
   function stop(){
-    typing = false; panel.hidden = true; sync();
+    typing = false; panel.hidden = true; sync(); moveCarriage(0);
     document.removeEventListener('keydown', onKey);
   }
   function sync(){
