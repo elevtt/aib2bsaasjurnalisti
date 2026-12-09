@@ -307,6 +307,51 @@ function dictaphoneControls(mv){
   });
 }
 
+const PEOPLE = (window.PERSONS||[]).slice();
+const FACTS = (window.EVENTS||[]).slice();
+function bioCard(x, base){
+  return `<a class="card bio-card" href="#/${base}/${x.slug}">
+    <div class="body"><div class="meta">${esc(x.role || '')}</div><h3>${esc(x.name)}</h3>
+    <div class="snip">${esc(x.birth || x.path || '')}</div></div></a>`;
+}
+function bioIndex(title, list, base, lede){
+  document.title = title + ' — Энциклопедия СМИ Свердловской области';
+  app.innerHTML = `<div class="wrap section"><h2>${esc(title)}</h2><hr class="rule">
+    <p class="lede">${esc(lede)}</p>
+    ${list.length ? `<div class="grid">${list.map(x => bioCard(x, base)).join('')}</div>` : '<div class="empty">Статей пока нет.</div>'}
+  </div>`;
+  window.scrollTo(0,0);
+}
+function bioArticle(list, slug, base, sectionTitle, sectionHash){
+  const x = list.find(y => y.slug === slug);
+  if (!x) { app.innerHTML = `<div class="wrap section"><h2>Статья не найдена</h2><a href="#/${sectionHash}">К разделу</a></div>`; return; }
+  const i = list.findIndex(y => y.slug === slug);
+  const prev = list[(i - 1 + list.length) % list.length], next = list[(i + 1) % list.length];
+  const paras = [x.birth, x.path, x.works, x.awards, x.death].filter(Boolean);
+  document.title = x.name + ' — ' + sectionTitle;
+  app.innerHTML = `<article class="article"><div class="wrap">
+    <div class="crumbs"><a href="#/">Энциклопедия</a> / <a href="#/${sectionHash}">${esc(sectionTitle)}</a></div>
+    <div class="art-head"><div class="meta">${esc(x.role || '')}</div><h1>${esc(x.name)}</h1></div>
+    <div class="text bio-text">
+      ${paras.map(p => `<p>${esc(p)}</p>`).join('')}
+      ${x.credit ? `<div class="byline">${esc(x.credit)}</div>` : ''}
+    </div>
+    ${list.length > 1 ? `<nav class="pn">
+      <a href="#/${base}/${prev.slug}"><small>← Предыдущая</small><span>${esc(prev.name)}</span></a>
+      <a class="r" href="#/${base}/${next.slug}"><small>Следующая →</small><span>${esc(next.name)}</span></a>
+    </nav>` : ''}
+  </div></article>`;
+  window.scrollTo(0,0);
+}
+function persons(){
+  bioIndex('Персоны', PEOPLE, 'person', 'Десять биографических статей. Каждая до 700 знаков: заголовок, род занятий, путь, книги и награды, подпись составителя.');
+}
+function personPage(slug){ bioArticle(PEOPLE, slug, 'person', 'Персоны', 'persons'); }
+function events(){
+  bioIndex('События и факты', FACTS, 'event', 'Статьи раздела будут устроены так же, как биографии: заголовок, краткая характеристика, факты по блокам и подпись составителя.');
+}
+function eventPage(slug){ bioArticle(FACTS, slug, 'event', 'События и факты', 'events'); }
+
 function about(){
   document.title = 'О проекте — Энциклопедия СМИ Свердловской области';
   app.innerHTML = `<div class="wrap section about"><h2>О проекте</h2><hr class="rule">
@@ -318,11 +363,16 @@ function about(){
 
 function route(){
   const h = location.hash.replace(/^#\/?/, '');
-  document.querySelectorAll('.top nav a').forEach(n => n.classList.toggle('on', n.getAttribute('href') === '#/' + h));
+  const navKey = h.startsWith('person/') ? 'persons' : h.startsWith('event/') ? 'events' : h;
+  document.querySelectorAll('.top nav a').forEach(n => n.classList.toggle('on', n.getAttribute('href') === '#/' + navKey));
   if (h.startsWith('a/')) return article(h.slice(2));
   if (h === 'about') return about();
   if (h === 'artifacts') return artifacts();
   if (h.startsWith('artifact/')) return artifactPage(h.slice(9));
+  if (h === 'persons') return persons();
+  if (h.startsWith('person/')) return personPage(h.slice(7));
+  if (h === 'events') return events();
+  if (h.startsWith('event/')) return eventPage(h.slice(6));
   document.title = 'Энциклопедия СМИ Свердловской области';
   home();
   if (h === 'catalog' || h === 'timeline') {
