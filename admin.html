@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Редактор — Энциклопедия СМИ</title>
+<link rel="stylesheet" href="admin.css?v=3">
+<script type="module" src="vendor/model-viewer.min.js"></script>
+</head>
+<body>
+<div id="login" class="login">
+  <form id="login-form" class="login-card">
+    <p class="eyebrow">Энциклопедия СМИ</p>
+    <h1>Вход для модератора</h1>
+    <label>Имя пользователя<input id="username" name="username" type="text" autocomplete="username" required></label>
+    <label>Пароль<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+    <p id="login-msg" class="msg" hidden></p>
+    <button type="submit">Войти</button>
+  </form>
+</div>
+
+<div id="shell" class="shell" hidden>
+  <aside class="side">
+    <p class="eyebrow">Редактор</p>
+    <nav id="sections"></nav>
+    <div class="side-foot">
+      <span id="who"></span>
+      <button type="button" id="reset" class="ghost">Сбросить черновик</button>
+      <button type="button" id="logout" class="ghost">Выйти</button>
+    </div>
+  </aside>
+  <div class="work">
+    <header class="bar">
+      <h1 id="title"></h1>
+      <button type="button" id="add">Новая запись</button>
+    </header>
+    <div class="cols">
+      <ul id="list" class="list"></ul>
+      <form id="editor" class="editor"></form>
+    </div>
+  </div>
+</div>
+
+<script src="data.js?v=23"></script>
+<script src="artifacts.js?v=23"></script>
+<script src="persons.js?v=23"></script>
+<script src="events.js?v=23"></script>
+<script src="admin.js?v=3"></script>
+</body>
+</html>
