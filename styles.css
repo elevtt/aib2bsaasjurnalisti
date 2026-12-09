@@ -12,14 +12,14 @@ a{color:inherit}
 img{max-width:100%;display:block}
 
 /* header */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;row-gap:8px;
   padding:14px clamp(16px,4vw,48px);background:rgba(243,238,226,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand{display:flex;gap:12px;align-items:center;text-decoration:none}
 .brand-mark{font:800 15px/1 var(--sans);letter-spacing:.08em;background:var(--ink);color:var(--paper);padding:9px 10px;border-radius:3px}
 .brand-text{display:flex;flex-direction:column;line-height:1.15}
 .brand-text b{font-size:19px}
 .brand-text small{font:12px var(--sans);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
-.top nav{display:flex;gap:clamp(12px,3vw,32px);font:600 14px var(--sans);letter-spacing:.04em;text-transform:uppercase}
+.top nav{display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:4px;gap:clamp(12px,2vw,28px);font:600 14px var(--sans);letter-spacing:.04em;text-transform:uppercase}
 .top nav a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
 .top nav a:hover,.top nav a.on{border-color:var(--accent)}
 
@@ -236,3 +236,8 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
 .fax-btns{display:flex;gap:8px;justify-content:flex-end}
 .tw-panel button.ghost{background:transparent;border:1px solid rgba(239,233,218,.5)}
 .tw-panel button:disabled{opacity:.45;cursor:default}
+
+/* биографические статьи и события: те же блоки, без фотокарточки */
+.bio-card .body{padding:18px 18px 22px}
+.bio-text{max-width:68ch}
+.bio-text p{font-size:19px;margin:0 0 18px}
