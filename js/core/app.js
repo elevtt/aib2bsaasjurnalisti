@@ -9,7 +9,7 @@ let state = { group: 'Все', q: '', sort: 'year' };
 
 function viewer(opts){
   const o = Object.assign({ orbit: '28deg 76deg auto', hotspots: true, src: MODEL, alt: '3D-модель', kind: 'monument' }, opts||{});
-  return `<model-viewer src="${o.src}" ${o.kind==='house'?'data-house ':''}${o.kind==='tv'?'data-tv ':''}alt="${o.alt}"
+  return `<model-viewer src="${o.src}" ${o.kind==='house'?'data-house ':''}${o.kind==='tv'?'data-tv ':''}alt="${o.alt}" ${o.autoplay?'autoplay ':''}
       camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="1500" rotation-per-second="14deg"
       camera-orbit="${o.orbit}" min-camera-orbit="auto 5deg auto" max-camera-orbit="auto 88deg auto"
       field-of-view="32deg" exposure="${o.exposure||1.15}" shadow-intensity="1.1" shadow-softness=".8"
@@ -122,7 +122,7 @@ function carousel(){
   const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.model, name:'Артефакты',
       kind:'Раздел', orbit: pick.carouselOrbit || pick.orbit,
       text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + pick.name.replace(/^./, c => c.toLowerCase()) + '.',
-      cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85 }] : [];
+      cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85, autoplay: !!pick.autoplay }] : [];
   const slides = artSlide.concat(A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
@@ -149,7 +149,7 @@ function carousel(){
     }, 280);
     link.href = a.isArt ? '#/artifact/' + a.artSlug : '#/a/' + a.slug;
     link.textContent = a.isArt ? 'Смотреть артефакт' : 'Читать статью';
-    const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, exposure:a.exposure, slideCap:'Артефакт · ' + a.cap }
+    const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, exposure:a.exposure, autoplay:a.autoplay, slideCap:'Артефакт · ' + a.cap }
                        : (MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana']);
     cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
     // уходящие слайды: всё, что уже затухало, убираем сразу, текущий — плавно гасим
@@ -159,7 +159,7 @@ function carousel(){
       setTimeout(() => el.remove(), 700);
     });
     const d = document.createElement('div'); d.className = 'slide';
-    d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit, exposure: mi.exposure });
+    d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit, exposure: mi.exposure, autoplay: mi.autoplay });
     box.appendChild(d);
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
     dots.querySelectorAll('button').forEach((b,k) => b.classList.toggle('on', k === i));
@@ -204,6 +204,8 @@ function article(slug){
       <aside class="side">
         <div class="figure"><img src="${a.image}" alt="${esc(a.name)}"></div>
         ${a.model ? modelBlock(a) : ''}
+        ${(() => { const rel = (window.ARTIFACTS||[]).filter(x => x.publication === a.slug);
+          return rel.length ? `<div class="rel-arts"><b>Артефакты:</b> ${rel.map(x => `<a href="#/artifact/${x.slug}">${esc(x.name)}</a>`).join(', ')}</div>` : ''; })()}
       </aside>
     </div>
     <nav class="pn">
@@ -245,7 +247,7 @@ function artifactPage(slug){
     <div class="crumbs"><a href="#/">Энциклопедия</a> / <a href="#/artifacts">Артефакты</a> / ${esc(x.type)}</div>
     <div class="art-head"><div class="meta">${esc(x.kind)} · ${esc(x.type)}</div><h1>${esc(x.name)}</h1></div>
     <div class="af-grid">
-      <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:x.exposure||.85})}
+      <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:x.exposure||.85,autoplay:x.autoplay})}
         <div class="cap"><b>3D:</b> ${esc(x.cap || 'вращайте, приближайте; точки на модели подписывают части аппарата.')}</div></div>
       <div class="text">
         ${x.desc ? `<p class="lead">${esc(x.desc)}</p>` : ''}
