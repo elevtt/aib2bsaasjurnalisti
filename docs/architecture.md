@@ -40,7 +40,7 @@
 
 Редактор загружает только четыре файла данных и `js/admin/admin.js`. Он не подключает `js/core/app.js`, `css/styles.css`, `js/core/theme.js`, машинку и факс. Новый файл GLB в редакторе можно вращать и приближать. Особые действия остаются у разработчика.
 
-Общий параметр `?v=` сбрасывает кеш вручную. Сейчас у публичных своих файлов `?v=25`, у `admin.css` и `admin.js` `?v=3`. Файлы данных в редакторе с `?v=23`, кроме `js/data/artifacts.js` (`?v=25`, добавлен «Фотокор №1»). Библиотека в `vendor/` без версии. После правки файла номер нужно поднять в каждом HTML, который его подключает. На GitHub Pages важен регистр имён.
+Общий параметр `?v=` сбрасывает кеш вручную. Сейчас у публичных своих файлов `?v=26`, у `admin.css` и `admin.js` `?v=3`. Файлы данных в редакторе с `?v=23`, кроме `js/data/artifacts.js` (`?v=26`). Библиотека в `vendor/` без версии. После правки файла номер нужно поднять в каждом HTML, который его подключает. На GitHub Pages важен регистр имён.
 
 ## Маршруты
 
@@ -65,7 +65,7 @@
 
 Биография и событие: `slug`, `name`, `role`, `birth`, `path`, `works`, `awards`, `death`, `credit`. Пустые блоки на сайте не выводятся. В редакторе предел 700 знаков вместе с заголовком, родом занятий и подписью.
 
-Предмет (`js/data/artifacts.js`): `slug`, `name`, `type`, `kind`, `model`, `poster`, `orbit`, `carouselOrbit`, `exposure`, `controls`, `cap`, `publication`, `desc`, `facts`, `spots`. `publication` — `slug` издания. `controls` равен `dictaphone`, `typewriter` или `fax`; без этого поля модель только вращается. Точка в `spots` с `action` становится кнопкой.
+Предмет (`js/data/artifacts.js`): `slug`, `name`, `type`, `kind`, `model`, `poster`, `orbit`, `carouselOrbit`, `exposure`, `controls`, `cap`, `publication`, `desc`, `facts`, `spots`. `publication` — `slug` издания. `carousel: false` убирает предмет из случайного показа на главной. Пустой `desc` не выводится. `controls` равен `dictaphone`, `typewriter` или `fax`; без этого поля модель только вращается. Точка в `spots` с `action` становится кнопкой.
 
 Издания с моделью, для которых в `js/core/app.js` задан особый вид карусели и статьи: `veteran-afganistana` (памятник), `znamya-pobedy` (дом), `tv-dinur` (телевизор). Запасной путь модели в коде просмотра — `models/black-tulip.glb`.
 

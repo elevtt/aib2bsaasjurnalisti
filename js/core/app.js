@@ -116,7 +116,7 @@ const SLIDE_ORDER = ['veteran-afganistana','znamya-pobedy','tv-dinur'];
 let carTimer = null, showToken = 0;
 function carousel(){
   if (carTimer) cancelAnimationFrame(carTimer);
-  const arts = (window.ARTIFACTS||[]).filter(x => x.model);
+  const arts = (window.ARTIFACTS||[]).filter(x => x.model && x.carousel !== false);
   // случайный экспонат при каждой загрузке страницы
   const pick = arts.length ? arts[Math.floor(Math.random() * arts.length)] : null;
   const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.model, name:'Артефакты',
@@ -221,7 +221,7 @@ function artCard(x){
   return `<a class="card" href="#/artifact/${x.slug}">
     <div class="pic"><span class="badge3d">3D</span><img src="${x.poster}" alt="${esc(x.name)}" loading="lazy"></div>
     <div class="body"><div class="meta">${esc(x.kind)} · ${esc(x.type)}</div><h3>${esc(x.name)}</h3>
-    <div class="snip">${esc(x.desc)}</div></div></a>`;
+    ${x.desc ? `<div class="snip">${esc(x.desc)}</div>` : ''}</div></a>`;
 }
 function artifacts(){
   document.title = 'Артефакты — Энциклопедия СМИ Свердловской области';
@@ -248,8 +248,8 @@ function artifactPage(slug){
       <div class="viewer big">${viewer({src:x.model,kind:'artifact',alt:'3D-модель: '+x.name,orbit:x.orbit,spots:x.spots,exposure:x.exposure||.85})}
         <div class="cap"><b>3D:</b> ${esc(x.cap || 'вращайте, приближайте; точки на модели подписывают части аппарата.')}</div></div>
       <div class="text">
-        <p class="lead">${esc(x.desc)}</p>
-        <dl class="facts-dl">${x.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>
+        ${x.desc ? `<p class="lead">${esc(x.desc)}</p>` : ''}
+        <dl class="facts-dl">${(x.facts||[]).map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>
         ${pub ? `<p><b>Связанное издание:</b> <a href="#/a/${pub.slug}">${esc(pub.name)}</a></p>` : ''}
       </div>
     </div>
