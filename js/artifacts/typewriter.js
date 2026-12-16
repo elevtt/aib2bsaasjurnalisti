@@ -104,13 +104,71 @@ function typewriterControls(mv){
     carRaf = requestAnimationFrame(step);
   }
 
+  /* --- звук: всё синтезируется на лету через WebAudio --- */
+  let ac = null, master = null, noiseBuf = null;
+  function audio(){
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      ac = new AC(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  // короткий щелчок шума через фильтр
+  function noise(t, dur, freq, q, gain, type){
+    const src = ac.createBufferSource(); src.buffer = noiseBuf;
+    src.playbackRate.value = .8 + Math.random() * .4;
+    const f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .0015);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * .8); src.stop(t + dur + .02);
+    return f;
+  }
+  function tone(t, freq, dur, gain, type){
+    const o = ac.createOscillator(); o.type = type || 'sine'; o.frequency.value = freq;
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + .002);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+    return o;
+  }
+  const SND = {
+    key(){ if (!audio()) return; const t = ac.currentTime;          // пластик клавиши уходит вниз
+      noise(t, .018, 1800 + Math.random() * 500, 1.2, .25); tone(t, 210 + Math.random() * 30, .03, .12); },
+    strike(){ if (!audio()) return; const t = ac.currentTime;       // литера бьёт по валику через ленту
+      const r = .9 + Math.random() * .2;
+      noise(t, .045, 2600 * r, .9, .9);
+      noise(t, .012, 6500 * r, .7, .45, 'highpass');
+      tone(t, 120 * r, .05, .5);                                     // глухой удар по резиновому валику
+      tone(t, 3150 * r, .07, .035); tone(t, 4720 * r, .05, .025);    // звон стального рычага
+      noise(t + .06, .01, 5200, 1.5, .18);                           // спуск каретки — шаг
+    },
+    space(){ if (!audio()) return; const t = ac.currentTime;
+      noise(t, .03, 900, 1, .3); tone(t, 140, .04, .18); noise(t + .03, .01, 5200, 1.5, .2); },
+    shift(){ if (!audio()) return; const t = ac.currentTime;        // сегмент переезжает в верхний регистр
+      noise(t, .06, 700, .8, .35); tone(t, 85, .09, .35); noise(t + .05, .02, 2200, 1, .2); },
+    back(){ if (!audio()) return; const t = ac.currentTime;
+      noise(t, .015, 2000, 1.2, .25); noise(t + .04, .015, 4200, 1.5, .25); },
+    bell(){ if (!audio()) return; const t = ac.currentTime;         // звонок за несколько знаков до края
+      tone(t, 2380, 1.4, .16); tone(t, 5960, .6, .05); tone(t, 2394, 1.2, .08); },
+    ret(){ if (!audio()) return; const t = ac.currentTime;          // рычаг возврата: перевод строки + каретка едет
+      for (let i = 0; i < 3; i++) noise(t + i * .035, .012, 3800, 2, .35);
+      const f = noise(t + .09, .38, 1200, 1.5, .22); f.frequency.setValueAtTime(1500, t + .09); f.frequency.linearRampToValueAtTime(700, t + .45);
+      for (let i = 0; i < 9; i++) noise(t + .1 + i * .035, .008, 6000, 2, .08);
+      noise(t + .47, .07, 600, .8, .7); tone(t + .47, 95, .1, .45); },
+    paper(){ if (!audio()) return; const t = ac.currentTime;        // лист заправляют, валик проворачивается
+      for (let i = 0; i < 7; i++) noise(t + i * .07 + Math.random() * .03, .09, 3000 + Math.random() * 2500, .7, .12, 'bandpass');
+      for (let i = 0; i < 12; i++) noise(t + .1 + i * .045, .01, 4200, 2, .16); },
+  };
+
   /* --- нажатия --- */
   let shift = false, lock = false;
   function anim(name){
     mv.detachAnimation(name, { fade: false });
     mv.appendAnimation(name, { repetitions: 1, fade: false });
   }
-  function newLine(){ lines.push([]); col = 0; if (lines.length > 60) lines.shift(); animatePaper(); anim('Return'); moveCarriage(carOffset(0)); }
+  function newLine(){ SND.ret(); lines.push([]); col = 0; if (lines.length > 60) lines.shift(); animatePaper(); anim('Return'); moveCarriage(carOffset(0)); }
   /* --- рычаги с литерами: каждый знак отбивает свой рычаг по валику через ленту --- */
   const SWING = -136.3 * Math.PI / 180;                // от корзины до точки печати
   const BAR_OF = {}; let bi = 0;
@@ -155,9 +213,10 @@ function typewriterControls(mv){
     if (col >= COLS) newLine();
     if (ch !== ' ' && k) {
       const c0 = col; col++;
-      strike(k, () => { put(ch, c0); moveCarriage(carOffset(Math.max(col, c0 + 1))); });
+      strike(k, () => { SND.strike(); if (c0 === COLS - 8) SND.bell(); put(ch, c0); moveCarriage(carOffset(Math.max(col, c0 + 1))); });
       return;
     }
+    SND.space(); if (col === COLS - 8) SND.bell();
     col++; draw(); moveCarriage(carOffset(col));
   }
   function put(ch, c){
@@ -170,8 +229,9 @@ function typewriterControls(mv){
     if (!typing) return;
     anim(k.name);
     if (k.fn === 'space') return typeChar(' ');
-    if (k.fn === 'shift') { shift = !shift; return; }
-    if (k.fn === 'lock') { lock = !lock; return; }
+    if (k.fn === 'shift') { SND.shift(); shift = !shift; return; }
+    if (k.fn === 'lock') { SND.shift(); lock = !lock; return; }
+    if (k.fn === 'tab' || k.fn === 'margin') SND.key(); else if (k.lo) SND.key();
     if (k.fn === 'tab') { col = Math.min(COLS - 1, (Math.floor(col / 8) + 1) * 8); moveCarriage(carOffset(col)); return; }
     if (k.fn === 'margin') return;
     const up = viaShift !== undefined ? viaShift : (shift || lock);
@@ -180,6 +240,7 @@ function typewriterControls(mv){
   }
   function backspace(){
     const ln = lines[lines.length - 1];
+    SND.back();
     if (col > 0) { col--; ln[col] = undefined; draw(); moveCarriage(carOffset(col)); }
     else if (lines.length > 1) { lines.pop(); col = lines[lines.length - 1].length; animatePaper(); moveCarriage(carOffset(col)); }
   }
@@ -190,7 +251,7 @@ function typewriterControls(mv){
     if (e.key === 'Enter') { e.preventDefault(); newLine(); return; }
     if (e.key === 'Backspace') { e.preventDefault(); backspace(); return; }
     if (e.code === 'Space') { e.preventDefault(); press(SPACE); return; }
-    if (e.key === 'Shift') { anim('K_3_0'); return; }
+    if (e.key === 'Shift') { if (!e.repeat) { SND.shift(); anim('K_3_0'); } return; }
     let hit = CHAR[e.key];
     if (!hit && CODE[e.code]) { const [r, c] = CODE[e.code]; hit = [byRC(r, c), e.shiftKey !== (lock)]; }
     if (!hit || !hit[0]) return;
@@ -222,7 +283,7 @@ function typewriterControls(mv){
   const sheetBtn = panel.querySelector('[data-tw=sheet]');
   // кнопки не должны забирать фокус: иначе пробел/Enter при печати «нажимают» их ещё раз
   sheetBtn.addEventListener('mousedown', e => e.preventDefault());
-  sheetBtn.addEventListener('click', () => { sheetBtn.blur(); setupPaper(); lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
+  sheetBtn.addEventListener('click', () => { sheetBtn.blur(); SND.paper(); setupPaper(); lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
   function start(){
     typing = true;
     saved = { orbit: mv.cameraOrbit, target: mv.cameraTarget, rot: mv.autoRotate };
