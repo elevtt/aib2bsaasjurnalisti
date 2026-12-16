@@ -9,7 +9,7 @@ function typesetControls(mv){
   const FONT = 'bold 104px "PT Serif", Georgia, "Times New Roman", serif';
   const CELL = 128;
 
-  let scene3 = null, slots = [], knee = null, proof = null, ready = false, FLIP = true, FLIP_P = true;
+  let scene3 = null, slots = [], knee = null, proof = null, brayer = null, roll = null, lineEnd = 0, chars0 = [], widths0 = [], ready = false, FLIP = true, FLIP_P = true;
   let faceTex = null, faceCtx = null, proofTex = null, proofCtx = null, paperImg = null;
 
   function threeTex(tex){ return Object.getOwnPropertySymbols(tex.source).map(k => tex.source[k]).find(v => v && v.isTexture); }
@@ -21,11 +21,13 @@ function typesetControls(mv){
       const m = /^TP_Slot_(\d\d)$/.exec(o.name);
       if (m) slots[+m[1]] = { o, y: o.position.y, x: o.position.x };
       if (o.name === 'TP_Knee') knee = { o, x: o.position.x };
-      if (o.name === 'TP_Proof') proof = { o };
+      if (o.name === 'TP_Proof') proof = { o, p: o.position.clone(), q: o.quaternion.clone() };
+      if (o.name === 'TP_Brayer') brayer = { o, p: o.position.clone() };
+      if (o.name === 'TP_BrayerRoll') roll = { o, p: o.position.clone(), q: o.quaternion.clone() };
     });
     const fm = mv.model.materials.find(m => m.name === 'TP_SlotFace');
     const pm = mv.model.materials.find(m => m.name === 'TP_ProofPaper');
-    if (!fm || !pm || slots.length < SLOTS || !knee || !proof) return;
+    if (!fm || !pm || slots.length < SLOTS || !knee || !proof || !brayer || !roll) return;
     faceTex = mv.createCanvasTexture(); const fc = faceTex.source.element; fc.width = CELL * SLOTS; fc.height = CELL; faceCtx = fc.getContext('2d');
     fm.pbrMetallicRoughness.baseColorTexture.setTexture(faceTex);
     const ft = threeTex(faceTex); FLIP = ft ? ft.flipY !== false : true;
@@ -37,13 +39,15 @@ function typesetControls(mv){
   function hideAll(){
     slots.forEach(s => { s.o.scale.set(0.001, 0.001, 0.001); s.o.position.set(s.x, s.y, s.o.position.z); });
     knee.o.position.x = KNEE_REST; proof.o.scale.set(0.001, 0.001, 0.001);
+    proof.o.position.copy(proof.p); proof.o.quaternion.copy(proof.q);
+    brayer.o.position.copy(brayer.p); roll.o.position.copy(roll.p); roll.o.quaternion.copy(roll.q);
     render();
   }
   function render(){ scene3 && scene3.queueRender && scene3.queueRender(); }
 
   /* ---------- текстуры ---------- */
   function glyphWidth(ch){ faceCtx.font = FONT; return ch === ' ' ? 0 : faceCtx.measureText(ch).width; }
-  function drawFaces(chars, widths){
+  function drawFaces(chars, widths, inked){
     const c = faceCtx; c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#7d8087'; c.fillRect(0, 0, CELL * SLOTS, CELL);
     chars.forEach((ch, i) => {
@@ -54,17 +58,18 @@ function typesetControls(mv){
       if (FLIP) c.scale(1, -1);
       c.scale(-sx, 1);                                      // буква на литере зеркальная
       c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.shadowColor = 'rgba(70,58,130,.85)'; c.shadowBlur = 10;   // следы краски вокруг очка
-      c.fillStyle = '#b4b6bc'; c.fillText(ch, 0, 4);
+      c.shadowColor = inked ? 'rgba(30,24,50,.9)' : 'rgba(70,58,130,.85)'; c.shadowBlur = inked ? 4 : 10;   // следы краски вокруг очка
+      c.fillStyle = inked ? '#2a2340' : '#b4b6bc'; c.fillText(ch, 0, 4);
       c.restore();
     });
     faceTex.source.update();
   }
-  function drawProof(text){
+  function drawProof(text, blank){
     const c = proofCtx, W = 1536, H = 512; c.setTransform(1, 0, 0, 1, 0, 0);
     const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#efe8d6'); g.addColorStop(1, '#e6dcc4');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     for (let i = 0; i < 1800; i++){ c.fillStyle = `rgba(120,100,70,${Math.random() * .05})`; c.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 4, 1); }
+    if (blank) { proofTex.source.update(); return; }
     c.save(); c.translate(W / 2, H / 2); c.scale(1, FLIP_P ? -1 : 1);
     let size = 260; c.font = `bold ${size}px "PT Serif", Georgia, serif`;
     while (c.measureText(text).width > W * 0.88 && size > 40){ size -= 8; c.font = `bold ${size}px "PT Serif", Georgia, serif`; }
@@ -106,12 +111,12 @@ function typesetControls(mv){
     busy = true; sync(); await distribute(true);
     line = text; const chars = text.split('');
     const widths = chars.map(ch => ch === ' ' ? 0.004 : Math.max(0.0035, glyphWidth(ch) / 104 * BODY * 1.08));
-    drawFaces(chars, widths);
+    drawFaces(chars, widths, false); chars0 = chars; widths0 = widths;
     // строка в верстатке зеркальная: первая буква — у правого края, последняя — у неподвижной головки
     const order = chars.map((_, i) => i).reverse();
     let x = HEAD_X; const pos = [];
     order.forEach(i => { pos[i] = x + widths[i] / 2; x += widths[i]; });
-    const end = x;
+    const end = x; lineEnd = end;
     status('Наборщик берёт литеры из кассы и ставит их в верстатку очком вверх. Буквы на литерах зеркальные, поэтому строка идёт справа налево.');
     for (let i = 0; i < chars.length; i++){
       const s = slots[i], w = widths[i], sp = chars[i] === ' ';
@@ -131,12 +136,44 @@ function typesetControls(mv){
   async function print(){
     if (busy || state !== 'set') return;
     busy = true; sync();
-    status('Набор прокатывают валиком с краской и прижимают к нему лист бумаги…');
-    drawProof(line);
-    proof.o.scale.set(0.001, 0.001, 0.001);
-    clack(500, 1, .12);
-    tween(.6, k => { const s = 0.2 + 0.8 * ease(k); proof.o.scale.set(s, s, s); });
-    await wait(700);
+    mv.cameraTarget = '0.0m 0.02m -0.03m'; mv.cameraOrbit = '0deg 40deg 0.62m';
+    const TOPY = 0.0265, LINE_Z = -0.0855, R = 0.011;
+    // 1. валик берут со стола и прокатывают по набору
+    status('Валик раскатывают по краске и прокатывают по набору — на очки литер ложится тонкий слой краски.');
+    const b0 = brayer.o.position.clone(), r0 = roll.o.position.clone();
+    const xa = HEAD_X - 0.012, xb = lineEnd + 0.012, y = TOPY + R;
+    const lift = (k, from, to) => from.clone().lerp(to, ease(k)).setY(from.y + (to.y - from.y) * ease(k) + Math.sin(Math.PI * k) * 0.04);
+    const startP = new b0.constructor(xa, y, LINE_Z);
+    await new Promise(res => tween(.7, k => { const p = lift(k, b0, startP); brayer.o.position.copy(p); roll.o.position.copy(p); }, res));
+    let lastX = xa;
+    for (const [x0, x1] of [[xa, xb], [xb, xa], [xa, xb]]){
+      await new Promise(res => tween(.55, k => {
+        const x = x0 + (x1 - x0) * k; brayer.o.position.x = x; roll.o.position.x = x;
+        roll.o.rotateY(0); roll.o.rotateZ(-(x - lastX) / R); lastX = x;
+      }, () => { clack(300, .25, .05); res(); }));
+    }
+    drawFaces(chars0, widths0, true);
+    await new Promise(res => tween(.6, k => { const p = lift(k, new b0.constructor(xb, y, LINE_Z), b0); brayer.o.position.copy(p); roll.o.position.copy(p); }, res));
+    // 2. лист опускают на набор
+    status('Сверху на набор кладут чистый лист и плотно прижимают — краска переходит на бумагу.');
+    drawProof(line, true);
+    const cx = (HEAD_X + lineEnd) / 2;
+    const over = new b0.constructor(cx, TOPY + 0.0006, LINE_Z + 0.014);
+    const high = over.clone().setY(0.11);
+    proof.o.quaternion.copy(proof.q); proof.o.rotateX(Math.PI);
+    proof.o.position.copy(high); proof.o.scale.set(1, 1, 1);
+    await new Promise(res => tween(.8, k => { proof.o.position.lerpVectors(high, over, ease(k)); }, res));
+    clack(450, 1, .12);
+    drawProof(line);                                     // оттиск проступает на обороте
+    await wait(500);
+    // 3. лист снимают, переворачивают и кладут рядом
+    status('Лист осторожно снимают с набора и переворачивают…');
+    await new Promise(res => tween(1.1, k => {
+      const e = ease(k);
+      proof.o.position.lerpVectors(over, proof.p, e); proof.o.position.y = over.y + (proof.p.y - over.y) * e + Math.sin(Math.PI * k) * 0.09;
+      proof.o.quaternion.copy(proof.q); proof.o.rotateX(Math.PI * (1 - e));
+    }, res));
+    clack(700, .4, .05);
     mv.cameraTarget = '0.03m 0.01m -0.005m'; mv.cameraOrbit = '0deg 36deg 1.0m';
     state = 'printed'; busy = false; sync();
     status('Готово: на оттиске буквы прямые и строка читается слева направо — зеркальный набор переворачивается при печати.');
