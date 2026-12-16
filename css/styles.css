@@ -243,3 +243,7 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
 .bio-text p{font-size:19px;margin:0 0 18px}
 .rel-arts{margin-top:14px;font-size:.95rem;line-height:1.5}
 .rel-arts a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.tg-panel input{width:100%;box-sizing:border-box;border:0;border-radius:6px;padding:8px 10px;font:600 15px/1.3 "Courier New",monospace;letter-spacing:.06em;text-transform:uppercase;background:#f3f1ea;color:#1f1d1a}
+.tg-status{font:13px/1.35 var(--sans,system-ui);color:#efe9da;min-height:18px}
+.tg-status b{font:700 16px "Courier New",monospace;margin-right:6px}
+.tg-code{font:700 16px "Courier New",monospace;letter-spacing:.15em;color:#e6b75a}
