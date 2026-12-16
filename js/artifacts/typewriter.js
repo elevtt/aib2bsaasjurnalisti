@@ -38,6 +38,7 @@ function typewriterControls(mv){
   const minPaper = PRINT_Y - (H - 0.045 * PXM);       // сначала из-за валика виден краешек листа
   function paperLen(){ return TOP_MARGIN + (lines.length - 1) * LH + (H - PRINT_Y) + 6 * MM; }
   function draw(){
+    if (!ctx || !tex) return;
     // CanvasTexture переворачивается по вертикали (flipY) — рисуем зеркально, чтобы на модели было ровно
     ctx.setTransform(1, 0, 0, FLIP ? -1 : 1, 0, FLIP ? H : 0);
     ctx.clearRect(0, 0, W, H);
@@ -61,10 +62,10 @@ function typewriterControls(mv){
     target = Math.min(H, Math.max(minPaper + (H - PRINT_Y), paperLen()));
     if (raf) return;
     const step = () => {
+      raf = 0;
       shown += (target - shown) * 0.18;
       if (Math.abs(target - shown) < 0.5) shown = target;
-      draw();
-      raf = shown !== target ? requestAnimationFrame(step) : 0;
+      try { draw(); } finally { if (shown !== target) raf = requestAnimationFrame(step); }
     };
     raf = requestAnimationFrame(step);
   }
@@ -173,7 +174,7 @@ function typewriterControls(mv){
   const sheetBtn = panel.querySelector('[data-tw=sheet]');
   // кнопки не должны забирать фокус: иначе пробел/Enter при печати «нажимают» их ещё раз
   sheetBtn.addEventListener('mousedown', e => e.preventDefault());
-  sheetBtn.addEventListener('click', () => { sheetBtn.blur(); lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
+  sheetBtn.addEventListener('click', () => { sheetBtn.blur(); setupPaper(); lines = [[]]; col = 0; shown = 0; animatePaper(); anim('Return'); moveCarriage(carOffset(0)); });
   function start(){
     typing = true;
     saved = { orbit: mv.cameraOrbit, target: mv.cameraTarget, rot: mv.autoRotate };
