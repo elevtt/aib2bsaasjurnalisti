@@ -111,12 +111,60 @@ function typewriterControls(mv){
     mv.appendAnimation(name, { repetitions: 1, fade: false });
   }
   function newLine(){ lines.push([]); col = 0; if (lines.length > 60) lines.shift(); animatePaper(); anim('Return'); moveCarriage(carOffset(0)); }
-  function typeChar(ch){
+  /* --- рычаги с литерами: каждый знак отбивает свой рычаг по валику через ленту --- */
+  const SWING = -136.3 * Math.PI / 180;                // от корзины до точки печати
+  const BAR_OF = {}; let bi = 0;
+  KEYS.forEach(k => { if (k.lo) BAR_OF[k.name] = bi++; });
+  let bars = null, ribbon = null;
+  function findBars(){
+    if (bars) return bars;
+    findCarriage(); if (!scene3) return null;
+    bars = [];
+    scene3.traverse(o => {
+      const m = /^TW_Bar_(\d\d)$/.exec(o.name); if (m) bars[+m[1]] = { o, q: o.quaternion.clone(), a: 0, t: -1 };
+      if (o.name === 'TW_Ribbon') ribbon = { o, y: o.position.y, lift: 0 };
+    });
+    return bars;
+  }
+  let barRaf = 0, last = 0;
+  function strike(k, onHit){
+    const B = findBars(); const bar = B && B[BAR_OF[k.name]];
+    if (!bar) { onHit(); return; }
+    bar.t = 0; bar.hit = onHit;
+    if (!barRaf){ last = performance.now(); barRaf = requestAnimationFrame(stepBars); }
+  }
+  const UP = .05, HOLD = .012, DOWN = .11;
+  function stepBars(now){
+    const dt = Math.min((now - last) / 1000, .05); last = now; let busy = false, lift = 0;
+    bars.forEach(b => {
+      if (!b || b.t < 0) return;
+      b.t += dt; let k;
+      if (b.t < UP) k = Math.pow(b.t / UP, 1.6);                         // разгон к валику
+      else if (b.t < UP + HOLD) { k = 1; if (b.hit) { const h = b.hit; b.hit = null; h(); } }
+      else if (b.t < UP + HOLD + DOWN) { if (b.hit) { const h = b.hit; b.hit = null; h(); } const u = (b.t - UP - HOLD) / DOWN; k = 1 - (1 - Math.pow(1 - u, 2)); }
+      else { k = 0; b.t = -1; }
+      b.o.quaternion.copy(b.q); if (k > 0) b.o.rotateX(SWING * k);
+      lift = Math.max(lift, Math.min(1, k * 1.4));
+      if (b.t >= 0) busy = true;
+    });
+    if (ribbon) ribbon.o.position.y = ribbon.y + 0.0055 * lift;     // вибратор поднимает ленту под литеру
+    scene3.queueRender && scene3.queueRender();
+    barRaf = busy ? requestAnimationFrame(stepBars) : 0;
+  }
+  function typeChar(ch, k){
     if (col >= COLS) newLine();
-    const ln = lines[lines.length - 1];
-    if (ch !== ' ') ln[col] = { ch, col, dx: (Math.random() - .5) * 1.2, dy: (Math.random() - .5) * 1.4,
-                                g: 20 + (Math.random() * 45 | 0), a: (0.78 + Math.random() * 0.22).toFixed(2) };
+    if (ch !== ' ' && k) {
+      const c0 = col; col++;
+      strike(k, () => { put(ch, c0); moveCarriage(carOffset(Math.max(col, c0 + 1))); });
+      return;
+    }
     col++; draw(); moveCarriage(carOffset(col));
+  }
+  function put(ch, c){
+    const ln = lines[lines.length - 1];
+    ln[c] = { ch, col: c, dx: (Math.random() - .5) * 1.2, dy: (Math.random() - .5) * 1.4,
+              g: 20 + (Math.random() * 45 | 0), a: (0.78 + Math.random() * 0.22).toFixed(2) };
+    draw();
   }
   function press(k, viaShift){
     if (!typing) return;
@@ -127,7 +175,7 @@ function typewriterControls(mv){
     if (k.fn === 'tab') { col = Math.min(COLS - 1, (Math.floor(col / 8) + 1) * 8); moveCarriage(carOffset(col)); return; }
     if (k.fn === 'margin') return;
     const up = viaShift !== undefined ? viaShift : (shift || lock);
-    typeChar(up ? k.up : k.lo);
+    typeChar(up ? k.up : k.lo, k);
     if (viaShift === undefined) shift = false;
   }
   function backspace(){
