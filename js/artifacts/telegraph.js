@@ -21,7 +21,7 @@ function telegraphControls(mv){
   };
   const TAPE_V = W_D * R_DRIVE;                          // м/с
   const PRESS = -0.021;                                  // поворот якорного рычага до касания колеса
-  const L_TAPE = 0.2880, L_WRITE = 0.2116;               // длина ленты в ящике и точка письма по её длине (м)
+  const L_TAPE = 0.4269, L_WRITE = 0.2116, L_WALL = 0.3071; // вся лента, точка письма, выход через прорезь в стенке (м)
   const V_INK = (0.13500 - 0.1292) / 0.013;              // высота кромки писчего колеса на ленте (0..1)
 
   /* ---------- азбука Морзе ---------- */
@@ -71,7 +71,7 @@ function telegraphControls(mv){
   }
 
   /* ---------- лента: canvas-текстура ---------- */
-  const CW = 2048, CH = 64; let tape = null, FLIP = true;
+  const CW = 4096, CH = 64; let tape = null, FLIP = true;
   function mkTape(){
     const mat = mv.model.materials.find(m => m.name === 'TG_TapePaper'); if (!mat) return null;
     const tex = mv.createCanvasTexture(); const cv = tex.source.element; cv.width = CW; cv.height = CH;
@@ -85,16 +85,21 @@ function telegraphControls(mv){
     return { tex, ctx: cv.getContext('2d'), grain };
   }
   let s = 0;                // сколько ленты прошло, м
+  let fed = 0;              // сколько ленты вылезло наружу с последнего обрыва, м
   const marks = [];         // отрезки чернил в координатах ленты [p0, p1]
   function drawTape(){
     if (!tape) return;
-    const c = tape.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(tape.grain, 0, 0);
+    const c = tape.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, CW, CH);
+    const shown = Math.min(L_TAPE, L_WALL + fed);           // сколько ленты уже вышло из прорези
+    const xs = Math.ceil(shown / L_TAPE * CW);
+    c.drawImage(tape.grain, 0, 0, xs, CH, 0, 0, xs, CH);
+    if (xs < CW - 2) { c.fillStyle = '#e9dfca'; c.fillRect(xs - 3, 0, 3, CH); }
     const vy = (FLIP ? V_INK : 1 - V_INK) * CH, h = 0.13 * CH;
     c.fillStyle = '#1c2236';
     marks.forEach(m => {
       const pa = L_WRITE + (s - m[1]), pb = L_WRITE + (s - m[0]);
-      if (pb < 0 || pa > L_TAPE) return;
-      const ua = pa / L_TAPE * CW, ub = Math.min(pb, L_TAPE) / L_TAPE * CW;
+      if (pb < 0 || pa > shown) return;
+      const ua = Math.max(pa, 0) / L_TAPE * CW, ub = Math.min(pb, shown) / L_TAPE * CW;
       c.globalAlpha = .9; c.beginPath();
       const r = h / 2; const w = Math.max(ub - ua, 2);
       c.ellipse(ua + r * .4, vy, r * .55, r, 0, Math.PI / 2, Math.PI * 1.5); c.rect(ua + r * .4, vy - r, Math.max(w - r * .8, .5), h); c.ellipse(ua + w - r * .4, vy, r * .55, r, 0, -Math.PI / 2, Math.PI / 2);
@@ -149,7 +154,7 @@ function telegraphControls(mv){
     speed += (target - speed) * Math.min(dt / (target > speed ? .35 : .6), 1);
     if (Math.abs(target - speed) < .002) speed = target;
     setWhir(speed);
-    const ds = TAPE_V * speed * dt; s += ds;
+    const ds = TAPE_V * speed * dt; s += ds; fed += ds;
     for (const k in nodes) nodes[k].a += SPIN[k] * speed * dt;
     if (job){
       job.t += dt * speed;           // сигналы идут, только когда лента едет
@@ -182,11 +187,11 @@ function telegraphControls(mv){
   }
   let stopTimer = 0;
   function finish(){
-    status('Телеграмма принята. Лента выходит справа — читайте её справа налево.');
+    status('Телеграмма принята. Лента вышла через прорезь в правой стенке — читайте её от ящика к концу ленты.');
     clearTimeout(stopTimer);
     stopTimer = setTimeout(() => { if (!job) { target = 0; sync(false); } }, 1600);
   }
-  function clearTape(){ if (job) return; marks.length = 0; drawTape(); scene3 && scene3.queueRender(); status('Лента чистая.'); }
+  function clearTape(){ if (job) return; marks.length = 0; fed = 0; drawTape(); scene3 && scene3.queueRender(); status('Ленту оторвали у прорези — можно передавать снова.'); }
 
   /* ---------- панель ---------- */
   const PRESET = ['СМИ УРАЛА', 'СРОЧНО В НОМЕР', 'SOS', 'ПРИВЕТ ИЗ РЕДАКЦИИ'];
@@ -196,7 +201,7 @@ function telegraphControls(mv){
     <input type="text" maxlength="40" aria-label="Текст телеграммы" spellcheck="false">
     <div class="fax-btns">
       <button type="button" data-f="send">▶ Передать</button>
-      <button type="button" data-f="clear" class="ghost">Очистить ленту</button>
+      <button type="button" data-f="clear" class="ghost">Оторвать ленту</button>
       <button type="button" data-f="snd" class="ghost" aria-pressed="true">🔊</button>
     </div>`;
   viewer.appendChild(panel);
@@ -219,7 +224,7 @@ function telegraphControls(mv){
   function start(){
     open = true; setup();
     mv.autoRotate = false; mv.resetTurntableRotation && mv.resetTurntableRotation(0);
-    mv.minCameraOrbit = 'auto auto 0.12m'; mv.cameraOrbit = '4deg 42deg 0.36m'; mv.cameraTarget = '0.04m 0.128m 0.03m';
+    mv.minCameraOrbit = 'auto auto 0.12m'; mv.cameraOrbit = '28deg 52deg 0.56m'; mv.cameraTarget = '0.12m 0.11m 0.045m';
     panel.hidden = false; status('Наберите текст латиницей или кириллицей и нажмите «Передать».'); sync(false);
     setTimeout(() => input.focus(), 50);
   }
