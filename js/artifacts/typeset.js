@@ -1,0 +1,206 @@
+/* Типографский набор: верстатка, шило, литеры.
+   Посетитель набирает строку — литеры с зеркальными буквами встают в верстатку
+   справа налево, клиновой замыкатель закрывает строку, а «Оттиснуть» кладёт
+   рядом лист с отпечатком, который уже читается как обычный текст. */
+function typesetControls(mv){
+  if (!mv) return;
+  const viewer = mv.closest('.viewer');
+  const SLOTS = 16, BODY = 0.012, BASE_W = 0.008, HEAD_X = -0.128, KNEE_REST = 0.118;
+  const FONT = 'bold 104px "PT Serif", Georgia, "Times New Roman", serif';
+  const CELL = 128;
+
+  let scene3 = null, slots = [], knee = null, proof = null, ready = false, FLIP = true, FLIP_P = true;
+  let faceTex = null, faceCtx = null, proofTex = null, proofCtx = null, paperImg = null;
+
+  function threeTex(tex){ return Object.getOwnPropertySymbols(tex.source).map(k => tex.source[k]).find(v => v && v.isTexture); }
+  function setup(){
+    if (ready || !mv.model) return;
+    scene3 = Object.getOwnPropertySymbols(mv).map(k => mv[k]).find(v => v && v.isScene);
+    if (!scene3) return;
+    scene3.traverse(o => {
+      const m = /^TP_Slot_(\d\d)$/.exec(o.name);
+      if (m) slots[+m[1]] = { o, y: o.position.y, x: o.position.x };
+      if (o.name === 'TP_Knee') knee = { o, x: o.position.x };
+      if (o.name === 'TP_Proof') proof = { o };
+    });
+    const fm = mv.model.materials.find(m => m.name === 'TP_SlotFace');
+    const pm = mv.model.materials.find(m => m.name === 'TP_ProofPaper');
+    if (!fm || !pm || slots.length < SLOTS || !knee || !proof) return;
+    faceTex = mv.createCanvasTexture(); const fc = faceTex.source.element; fc.width = CELL * SLOTS; fc.height = CELL; faceCtx = fc.getContext('2d');
+    fm.pbrMetallicRoughness.baseColorTexture.setTexture(faceTex);
+    const ft = threeTex(faceTex); FLIP = ft ? ft.flipY !== false : true;
+    proofTex = mv.createCanvasTexture(); const pc = proofTex.source.element; pc.width = 1536; pc.height = 512; proofCtx = pc.getContext('2d');
+    pm.pbrMetallicRoughness.baseColorTexture.setTexture(proofTex);
+    const pt = threeTex(proofTex); FLIP_P = pt ? pt.flipY !== false : true;
+    hideAll(); ready = true;
+  }
+  function hideAll(){
+    slots.forEach(s => { s.o.scale.set(0.001, 0.001, 0.001); s.o.position.set(s.x, s.y, s.o.position.z); });
+    knee.o.position.x = KNEE_REST; proof.o.scale.set(0.001, 0.001, 0.001);
+    render();
+  }
+  function render(){ scene3 && scene3.queueRender && scene3.queueRender(); }
+
+  /* ---------- текстуры ---------- */
+  function glyphWidth(ch){ faceCtx.font = FONT; return ch === ' ' ? 0 : faceCtx.measureText(ch).width; }
+  function drawFaces(chars, widths){
+    const c = faceCtx; c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#7d8087'; c.fillRect(0, 0, CELL * SLOTS, CELL);
+    chars.forEach((ch, i) => {
+      if (ch === ' ') return;
+      const x0 = i * CELL, sx = BODY / widths[i];           // ячейка растянута на ширину литеры — сжимаем рисунок обратно
+      c.save(); c.beginPath(); c.rect(x0, 0, CELL, CELL); c.clip();
+      c.translate(x0 + CELL / 2, CELL / 2);
+      if (FLIP) c.scale(1, -1);
+      c.scale(-sx, 1);                                      // буква на литере зеркальная
+      c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.shadowColor = 'rgba(70,58,130,.85)'; c.shadowBlur = 10;   // следы краски вокруг очка
+      c.fillStyle = '#b4b6bc'; c.fillText(ch, 0, 4);
+      c.restore();
+    });
+    faceTex.source.update();
+  }
+  function drawProof(text){
+    const c = proofCtx, W = 1536, H = 512; c.setTransform(1, 0, 0, 1, 0, 0);
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#efe8d6'); g.addColorStop(1, '#e6dcc4');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1800; i++){ c.fillStyle = `rgba(120,100,70,${Math.random() * .05})`; c.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 4, 1); }
+    c.save(); c.translate(W / 2, H / 2); c.scale(1, FLIP_P ? -1 : 1);
+    let size = 260; c.font = `bold ${size}px "PT Serif", Georgia, serif`;
+    while (c.measureText(text).width > W * 0.88 && size > 40){ size -= 8; c.font = `bold ${size}px "PT Serif", Georgia, serif`; }
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = 'rgba(28,24,40,.92)'; c.fillText(text, 0, 8);
+    // неровная краска: светлые проплешины и лёгкий «дубль»
+    c.globalCompositeOperation = 'source-atop';
+    for (let i = 0; i < 2200; i++){ c.fillStyle = `rgba(239,232,214,${Math.random() * .55})`; const r = Math.random() * 4; c.fillRect(-W / 2 + Math.random() * W, -H / 2 + Math.random() * H, r, r); }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = .12; c.fillStyle = '#1c1828'; c.fillText(text, 3, 11); c.globalAlpha = 1;
+    c.restore(); proofTex.source.update();
+  }
+
+  /* ---------- звук ---------- */
+  let ac = null, sound = true;
+  function clack(f = 2200, v = .5, len = .03){
+    if (!sound) return;
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const n = ac.sampleRate * len, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n / 5));
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = 3; g.gain.value = v * .25;
+    s.buffer = b; s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start();
+  }
+
+  /* ---------- анимация ---------- */
+  const tweens = []; let raf = 0;
+  function tween(dur, fn, done){ tweens.push({ t: 0, dur, fn, done }); if (!raf) { let last = performance.now(); const step = now => { const dt = (now - last) / 1000; last = now;
+    for (let i = tweens.length - 1; i >= 0; i--){ const tw = tweens[i]; tw.t = Math.min(tw.t + dt, tw.dur); const k = tw.t / tw.dur; tw.fn(k); if (k >= 1){ tweens.splice(i, 1); tw.done && tw.done(); } }
+    render(); raf = tweens.length ? requestAnimationFrame(step) : 0; }; raf = requestAnimationFrame(step); } }
+  const ease = k => 1 - Math.pow(1 - k, 3);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  let state = 'empty', busy = false, line = '';
+  async function compose(){
+    if (busy || !ready) return;
+    const text = (input.value || '').replace(/\s+/g, ' ').trim().slice(0, SLOTS);
+    if (!text) { status('Введите слово или короткую фразу — до 16 знаков.'); return; }
+    busy = true; sync(); await distribute(true);
+    line = text; const chars = text.split('');
+    const widths = chars.map(ch => ch === ' ' ? 0.004 : Math.max(0.0035, glyphWidth(ch) / 104 * BODY * 1.08));
+    drawFaces(chars, widths);
+    // строка в верстатке зеркальная: первая буква — у правого края, последняя — у неподвижной головки
+    const order = chars.map((_, i) => i).reverse();
+    let x = HEAD_X; const pos = [];
+    order.forEach(i => { pos[i] = x + widths[i] / 2; x += widths[i]; });
+    const end = x;
+    status('Наборщик берёт литеры из кассы и ставит их в верстатку очком вверх. Буквы на литерах зеркальные, поэтому строка идёт справа налево.');
+    for (let i = 0; i < chars.length; i++){
+      const s = slots[i], w = widths[i], sp = chars[i] === ' ';
+      s.o.position.x = pos[i]; s.o.scale.set(w / BASE_W, sp ? 0.82 : 1, 1);
+      const y0 = s.y + 0.05;
+      tween(.28, k => { s.o.position.y = y0 + (s.y - y0) * ease(k); }, () => clack(sp ? 1500 : 2400, .6));
+      await wait(170);
+    }
+    await wait(250);
+    status('Клиновой замыкатель придвигается вплотную и зажимает строку, чтобы литеры не рассыпались.');
+    const kx0 = knee.o.position.x, kx1 = end + 0.003;
+    tween(.5, k => { knee.o.position.x = kx0 + (kx1 - kx0) * ease(k); }, () => clack(900, .9, .06));
+    await wait(650);
+    state = 'set'; busy = false; sync();
+    status(`Строка «${esc(text)}» набрана. Нажмите «Оттиснуть», чтобы сделать пробный оттиск.`);
+  }
+  async function print(){
+    if (busy || state !== 'set') return;
+    busy = true; sync();
+    status('Набор прокатывают валиком с краской и прижимают к нему лист бумаги…');
+    drawProof(line);
+    proof.o.scale.set(0.001, 0.001, 0.001);
+    clack(500, 1, .12);
+    tween(.6, k => { const s = 0.2 + 0.8 * ease(k); proof.o.scale.set(s, s, s); });
+    await wait(700);
+    mv.cameraTarget = '0.03m 0.01m -0.005m'; mv.cameraOrbit = '0deg 36deg 1.0m';
+    state = 'printed'; busy = false; sync();
+    status('Готово: на оттиске буквы прямые и строка читается слева направо — зеркальный набор переворачивается при печати.');
+  }
+  async function distribute(silent){
+    if (!ready) return;
+    const shown = slots.filter(s => s.o.scale.x > 0.01);
+    if (shown.length){
+      tween(.35, k => { knee.o.position.x = knee.o.position.x + (KNEE_REST - knee.o.position.x) * ease(k); });
+      shown.forEach((s, i) => { const y1 = s.y + 0.05; setTimeout(() => tween(.25, k => { s.o.position.y = s.y + (y1 - s.y) * ease(k); if (k >= 1) s.o.scale.set(0.001, 0.001, 0.001); }, () => { s.o.position.y = s.y; }), i * 40); });
+      tween(.3, k => { const s = Math.max(0.001, 1 - ease(k)); if (proof.o.scale.x > 0.01) proof.o.scale.set(s, s, s); });
+      await wait(450 + shown.length * 40);
+    }
+    hideAll(); state = 'empty'; line = '';
+    if (!silent) { sync(); status('Набор разобран — литеры вернулись в кассу.'); }
+  }
+  function esc(s){ return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  /* ---------- панель ---------- */
+  const panel = document.createElement('div');
+  panel.className = 'tw-panel fax-panel tg-panel'; panel.hidden = true;
+  panel.innerHTML = `<div class="tg-status" aria-live="polite"></div>
+    <input type="text" maxlength="16" aria-label="Текст для набора" spellcheck="false">
+    <div class="fax-btns">
+      <button type="button" data-f="set">▶ Набрать</button>
+      <button type="button" data-f="print">Оттиснуть</button>
+      <button type="button" data-f="dist" class="ghost">Разобрать</button>
+      <button type="button" data-f="snd" class="ghost" aria-pressed="true">🔊</button>
+    </div>`;
+  viewer.appendChild(panel);
+  const input = panel.querySelector('input'), stEl = panel.querySelector('.tg-status');
+  input.value = ['ГАЗЕТА', 'ПРАВДА', 'УРАЛ', 'ВЕСТИ'][Math.random() * 4 | 0];
+  function status(h){ stEl.innerHTML = h; }
+  panel.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); compose(); } e.stopPropagation(); });
+  panel.querySelector('[data-f=set]').addEventListener('click', compose);
+  panel.querySelector('[data-f=print]').addEventListener('click', print);
+  panel.querySelector('[data-f=dist]').addEventListener('click', () => { if (!busy) distribute(false); });
+  const sb = panel.querySelector('[data-f=snd]');
+  sb.addEventListener('click', () => { sound = !sound; sb.textContent = sound ? '🔊' : '🔇'; sb.setAttribute('aria-pressed', sound); });
+
+  let open = false;
+  function sync(){
+    mv.querySelectorAll('.hs.act[data-action=typeset]').forEach(b => { b.classList.toggle('on', open); b.textContent = open ? '✕ Закрыть' : '✎ Набрать строку'; });
+    viewer.classList.toggle('typing', open);
+    panel.querySelector('[data-f=set]').disabled = busy;
+    panel.querySelector('[data-f=print]').disabled = busy || state !== 'set';
+    panel.querySelector('[data-f=dist]').disabled = busy || state === 'empty';
+    input.disabled = busy;
+  }
+  function start(){
+    open = true; setup(); if (!ready) return;
+    mv.autoRotate = false; mv.resetTurntableRotation && mv.resetTurntableRotation(0);
+    mv.minCameraOrbit = 'auto auto 0.12m';
+    mv.cameraTarget = '-0.02m 0.01m -0.06m'; mv.cameraOrbit = '0deg 40deg 0.7m';
+    panel.hidden = false; sync();
+    status('Введите слово (до 16 знаков) и нажмите «Набрать».');
+    setTimeout(() => input.focus(), 50);
+  }
+  function stop(){ if (busy) return; open = false; panel.hidden = true; mv.cameraTarget = 'auto auto auto'; sync(); }
+  mv.addEventListener('load', setup);
+  if (mv.loaded) setup();
+  mv.addEventListener('click', e => {
+    const b = e.target.closest('.hs.act[data-action=typeset]'); if (!b) return;
+    e.stopPropagation(); b.blur(); open ? stop() : start();
+  });
+}
