@@ -22,7 +22,7 @@ function typesetControls(mv){
       if (m) slots[+m[1]] = { o, y: o.position.y, x: o.position.x };
       if (o.name === 'TP_Knee') knee = { o, x: o.position.x };
       if (o.name === 'TP_Proof') proof = { o, p: o.position.clone(), q: o.quaternion.clone() };
-      if (o.name === 'TP_Brayer') brayer = { o, p: o.position.clone() };
+      if (o.name === 'TP_Brayer') brayer = { o, p: o.position.clone(), q: o.quaternion.clone() };
       if (o.name === 'TP_BrayerRoll') roll = { o, p: o.position.clone(), q: o.quaternion.clone() };
     });
     const fm = mv.model.materials.find(m => m.name === 'TP_SlotFace');
@@ -40,7 +40,7 @@ function typesetControls(mv){
     slots.forEach(s => { s.o.scale.set(0.001, 0.001, 0.001); s.o.position.set(s.x, s.y, s.o.position.z); });
     knee.o.position.x = KNEE_REST; proof.o.scale.set(0.001, 0.001, 0.001);
     proof.o.position.copy(proof.p); proof.o.quaternion.copy(proof.q);
-    brayer.o.position.copy(brayer.p); roll.o.position.copy(roll.p); roll.o.quaternion.copy(roll.q);
+    brayer.o.position.copy(brayer.p); brayer.o.quaternion.copy(brayer.q); roll.o.position.copy(roll.p); roll.o.quaternion.copy(roll.q);
     render();
   }
   function render(){ scene3 && scene3.queueRender && scene3.queueRender(); }
@@ -144,7 +144,9 @@ function typesetControls(mv){
     const xa = HEAD_X - 0.012, xb = lineEnd + 0.012, y = TOPY + R;
     const lift = (k, from, to) => from.clone().lerp(to, ease(k)).setY(from.y + (to.y - from.y) * ease(k) + Math.sin(Math.PI * k) * 0.04);
     const startP = new b0.constructor(xa, y, LINE_Z);
-    await new Promise(res => tween(.7, k => { const p = lift(k, b0, startP); brayer.o.position.copy(p); roll.o.position.copy(p); }, res));
+    const TILT = 26 * Math.PI / 180;                       // в руке ручка поднимается, на столе лежит
+    const tilt = a => { brayer.o.quaternion.copy(brayer.q); brayer.o.rotateZ(a); };
+    await new Promise(res => tween(.7, k => { const p = lift(k, b0, startP); brayer.o.position.copy(p); roll.o.position.copy(p); tilt(TILT * ease(Math.min(1, k * 1.6))); }, res));
     let lastX = xa;
     for (const [x0, x1] of [[xa, xb], [xb, xa], [xa, xb]]){
       await new Promise(res => tween(.55, k => {
@@ -153,7 +155,7 @@ function typesetControls(mv){
       }, () => { clack(300, .25, .05); res(); }));
     }
     drawFaces(chars0, widths0, true);
-    await new Promise(res => tween(.6, k => { const p = lift(k, new b0.constructor(xb, y, LINE_Z), b0); brayer.o.position.copy(p); roll.o.position.copy(p); }, res));
+    await new Promise(res => tween(.6, k => { const p = lift(k, new b0.constructor(xb, y, LINE_Z), b0); brayer.o.position.copy(p); roll.o.position.copy(p); tilt(TILT * (1 - ease(Math.max(0, k * 1.6 - .6)))); }, res));
     // 2. лист опускают на набор
     status('Сверху на набор кладут чистый лист и плотно прижимают — краска переходит на бумагу.');
     drawProof(line, true);
