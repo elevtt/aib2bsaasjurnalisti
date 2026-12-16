@@ -21,7 +21,7 @@ function telegraphControls(mv){
   };
   const TAPE_V = W_D * R_DRIVE;                          // м/с
   const PRESS = -0.021;                                  // поворот якорного рычага до касания колеса
-  const L_TAPE = 0.4269, L_WRITE = 0.2116, L_WALL = 0.3071; // вся лента, точка письма, выход через прорезь в стенке (м)
+  const L_TAPE = 0.9136, L_WRITE = 0.2116, L_WALL = 0.3070; // вся лента, точка письма, выход через прорезь в стенке (м)
   const V_INK = (0.13500 - 0.1292) / 0.013;              // высота кромки писчего колеса на ленте (0..1)
 
   /* ---------- азбука Морзе ---------- */
@@ -71,7 +71,7 @@ function telegraphControls(mv){
   }
 
   /* ---------- лента: canvas-текстура ---------- */
-  const CW = 4096, CH = 64; let tape = null, FLIP = true;
+  const CW = 8192, CH = 48; let tape = null, FLIP = true;
   function mkTape(){
     const mat = mv.model.materials.find(m => m.name === 'TG_TapePaper'); if (!mat) return null;
     const tex = mv.createCanvasTexture(); const cv = tex.source.element; cv.width = CW; cv.height = CH;
@@ -187,7 +187,7 @@ function telegraphControls(mv){
   }
   let stopTimer = 0;
   function finish(){
-    status('Телеграмма принята. Лента вышла через прорезь в правой стенке — читайте её от ящика к концу ленты.');
+    status('Телеграмма принята. Лента вышла через прорезь справа и легла перед аппаратом — читайте её от прорези к концу.');
     clearTimeout(stopTimer);
     stopTimer = setTimeout(() => { if (!job) { target = 0; sync(false); } }, 1600);
   }
@@ -224,7 +224,7 @@ function telegraphControls(mv){
   function start(){
     open = true; setup();
     mv.autoRotate = false; mv.resetTurntableRotation && mv.resetTurntableRotation(0);
-    mv.minCameraOrbit = 'auto auto 0.12m'; mv.cameraOrbit = '28deg 52deg 0.56m'; mv.cameraTarget = '0.12m 0.11m 0.045m';
+    mv.minCameraOrbit = 'auto auto 0.12m'; mv.cameraOrbit = '22deg 58deg 0.74m'; mv.cameraTarget = '0.05m 0.07m 0.07m';
     panel.hidden = false; status('Наберите текст латиницей или кириллицей и нажмите «Передать».'); sync(false);
     setTimeout(() => input.focus(), 50);
   }
