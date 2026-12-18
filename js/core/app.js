@@ -319,12 +319,27 @@ function about(){
   window.scrollTo(0,0);
 }
 
+function mapPage(){
+  document.title = 'Карта — Энциклопедия СМИ Свердловской области';
+  app.innerHTML = `<section class="map-page" aria-label="Рельефная карта Свердловской области">
+    <div class="map-host" id="mapHost"><p class="map-hint">Нажмите на город, чтобы увидеть редакции</p></div></section>`;
+  window.scrollTo(0,0);
+  const top = document.querySelector('.top');
+  if (top) document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px');
+  const host = document.getElementById('mapHost');
+  import('../map/map.js?v=16').then(m => m.mountMap(host)).catch(err => {
+    console.error(err);
+    host.insertAdjacentHTML('beforeend', '<p class="map-fail">Не удалось показать карту. Попробуйте обновить страницу или открыть её в другом браузере.</p>');
+  });
+}
+
 function route(){
   const h = location.hash.replace(/^#\/?/, '');
   const navKey = h.startsWith('person/') ? 'persons' : h.startsWith('event/') ? 'events' : h;
   document.querySelectorAll('.top nav a').forEach(n => n.classList.toggle('on', n.getAttribute('href') === '#/' + navKey));
   if (h.startsWith('a/')) return article(h.slice(2));
   if (h === 'about') return about();
+  if (h === 'map') return mapPage();
   if (h === 'artifacts') return artifacts();
   if (h.startsWith('artifact/')) return artifactPage(h.slice(9));
   if (h === 'persons') return persons();

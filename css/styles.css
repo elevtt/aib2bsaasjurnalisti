@@ -247,3 +247,53 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
 .tg-status{font:13px/1.35 var(--sans,system-ui);color:#efe9da;min-height:18px}
 .tg-status b{font:700 16px "Courier New",monospace;margin-right:6px}
 .tg-code{font:700 16px "Courier New",monospace;letter-spacing:.15em;color:#e6b75a}
+
+/* Карта */
+.map-page{position:relative;height:calc(100vh - var(--top-h,72px));height:calc(100svh - var(--top-h,72px));min-height:420px;overflow:hidden}
+.map-host{position:absolute;inset:0}
+.map-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.map-canvas:active{cursor:grabbing}
+.map-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.map-city{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;translate:-2.5px -50%;
+  font:500 11px/1.2 var(--sans);letter-spacing:.02em;color:var(--ink);white-space:nowrap;opacity:0;transition:opacity .4s;will-change:transform;
+  text-shadow:0 0 3px var(--paper),0 0 6px var(--paper)}
+.map-city i{width:5px;height:5px;border-radius:50%;background:var(--ink);flex:none}
+.map-city.big{font-weight:700;font-size:12.5px}
+.map-city.big i{width:6px;height:6px}
+.map-city.home{font:700 14px/1.2 var(--sans);color:var(--accent)}
+.map-city.home i{width:8px;height:8px;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.map-hint{position:absolute;left:50%;bottom:18px;translate:-50% 0;margin:0;white-space:nowrap;font:600 12px var(--sans);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);opacity:0;transition:opacity .8s .3s;pointer-events:none;z-index:2}
+.map-host.ready .map-hint{opacity:1}
+.map-fail{position:absolute;inset:auto 0 45% 0;text-align:center;color:var(--muted)}
+/* Карта: отметки редакций */
+.map-pin{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:7px;
+  padding:5px 7px 5px 11px;border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);border-radius:999px;
+  background:color-mix(in srgb,var(--paper) 82%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:var(--ink);font:600 12px/1 var(--sans);letter-spacing:.02em;white-space:nowrap;cursor:pointer;opacity:0;
+  transition:background .2s,color .2s,box-shadow .2s;will-change:transform,opacity}
+.map-pin span{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px}
+.map-pin:hover,.map-pin.on{background:var(--accent);color:#fff;box-shadow:0 6px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+.map-pin:hover span,.map-pin.on span{background:#fff;color:var(--accent)}
+.map-pin.home{font-size:14px;padding:7px 8px 7px 13px;z-index:2}
+.map-pin:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.map-pop{position:absolute;right:24px;top:24px;width:min(340px,calc(100% - 48px));max-height:calc(100% - 48px);overflow:auto;z-index:3;
+  padding:18px 20px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--paper) 92%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(0,0,0,.18);animation:mapPop .25s ease-out}
+@keyframes mapPop{from{opacity:0;transform:translateY(-6px)}}
+.map-pop h3{margin:0 28px 10px 0;font:700 20px/1.2 var(--serif,var(--sans));color:var(--ink)}
+.map-pop h4{margin:14px 0 6px;font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.map-pop ul{list-style:none;margin:0;padding:0}
+.map-pop li a{display:block;padding:9px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.map-pop li:first-child a{border-top:0}
+.map-pop li a:hover b{color:var(--accent)}
+.map-pop li b{display:block;font:600 15px/1.3 var(--sans)}
+.map-pop li small{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+.map-pop-x{position:absolute;right:10px;top:8px;width:30px;height:30px;border:0;background:none;color:var(--muted);font-size:22px;cursor:pointer;border-radius:50%}
+.map-pop-x:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+@media (max-width:600px){.map-pop{left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:55%}}
+@media (max-width:600px){
+  .map-pin{font-size:10.5px;gap:5px;padding:3px 4px 3px 8px}
+  .map-pin span{min-width:15px;height:15px;font-size:9.5px;padding:0 4px}
+  .map-pin.home{font-size:12px;padding:4px 5px 4px 9px}
+}
