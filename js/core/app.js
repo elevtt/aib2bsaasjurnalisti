@@ -123,7 +123,13 @@ function carousel(){
       kind:'Раздел', orbit: pick.carouselOrbit || pick.orbit,
       text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + pick.name.replace(/^./, c => c.toLowerCase()) + '.',
       cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85, autoplay: !!pick.autoplay }] : [];
-  const slides = artSlide.concat(A.filter(a => a.model).sort((x,y) => {
+  // слайд «Карта редакций»: живая карта области с облётом городов
+  const cities = new Set(A.map(a => a.city).filter(c => c && !/област/i.test(c)));
+  const plural = (n, f) => n % 10 === 1 && n % 100 !== 11 ? f[0] : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? f[1] : f[2]);
+  const mapSlide = [{ isMap:true, slug:'map', name:'Карта редакций', kind:'Раздел',
+      text: A.length + ' ' + plural(A.length, ['издание','издания','изданий']) + ' в ' + cities.size + ' ' + plural(cities.size, ['городе','городах','городах']) +
+            ' области — от Красноуфимска до Нижней Салды. Нажмите на город, чтобы перейти к статье.' }];
+  const slides = artSlide.concat(mapSlide, A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
   }));
@@ -142,16 +148,16 @@ function carousel(){
     info.classList.add('out');
     setTimeout(() => {
       if (token !== showToken) return;   // пролистали дальше — этот текст уже не нужен
-      info.innerHTML = a.isArt
+      info.innerHTML = (a.isArt || a.isMap)
         ? `<div class="si-kind">Раздел энциклопедии</div><h1>${esc(a.name)}</h1><p>${esc(a.text)}</p>`
         : `<div class="si-kind">${esc(a.kind)} · ${esc(a.city)} · с ${a.year}</div><h1>${esc(a.name)}</h1><p>${esc(brief(a.created))}</p>`;
       info.classList.remove('out');
     }, 280);
-    link.href = a.isArt ? '#/artifact/' + a.artSlug : '#/a/' + a.slug;
-    link.textContent = a.isArt ? 'Смотреть артефакт' : 'Читать статью';
-    const mi = a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, exposure:a.exposure, autoplay:a.autoplay, slideCap:'Артефакт · ' + a.cap }
+    link.href = a.isMap ? '#/map' : a.isArt ? '#/artifact/' + a.artSlug : '#/a/' + a.slug;
+    link.textContent = a.isMap ? 'Открыть карту' : a.isArt ? 'Смотреть артефакт' : 'Читать статью';
+    const mi = a.isMap ? { slideCap:'Карта редакций · Свердловская область' } : a.isArt ? { kind:'artifact', alt:'3D-модель: ' + a.cap, orbit:a.orbit, exposure:a.exposure, autoplay:a.autoplay, slideCap:'Артефакт · ' + a.cap }
                        : (MODEL_INFO[a.slug] || MODEL_INFO['veteran-afganistana']);
-    cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · потяните, чтобы повернуть`;
+    cap.innerHTML = `<b>${esc(mi.slideCap)}</b> · ` + (a.isMap ? 'нажмите на город' : 'потяните, чтобы повернуть');
     // уходящие слайды: всё, что уже затухало, убираем сразу, текущий — плавно гасим
     box.querySelectorAll('.slide.leaving').forEach(el => el.remove());
     box.querySelectorAll('.slide:not(.leaving)').forEach(el => {
@@ -159,8 +165,15 @@ function carousel(){
       setTimeout(() => el.remove(), 700);
     });
     const d = document.createElement('div'); d.className = 'slide';
-    d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit, exposure: mi.exposure, autoplay: mi.autoplay });
-    box.appendChild(d);
+    if (a.isMap){
+      d.innerHTML = '<div class="map-host map-slide" role="img" aria-label="Карта Свердловской области с городами, где работают редакции"></div>';
+      box.appendChild(d);
+      const host = d.firstChild;
+      import('../map/map.js?v=20').then(m => m.mountMap(host, { tour: true })).catch(err => console.error(err));
+    } else {
+      d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit, exposure: mi.exposure, autoplay: mi.autoplay });
+      box.appendChild(d);
+    }
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('in')));
     dots.querySelectorAll('button').forEach((b,k) => b.classList.toggle('on', k === i));
   }
@@ -327,7 +340,7 @@ function mapPage(){
   const top = document.querySelector('.top');
   if (top) document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px');
   const host = document.getElementById('mapHost');
-  import('../map/map.js?v=16').then(m => m.mountMap(host)).catch(err => {
+  import('../map/map.js?v=20').then(m => m.mountMap(host)).catch(err => {
     console.error(err);
     host.insertAdjacentHTML('beforeend', '<p class="map-fail">Не удалось показать карту. Попробуйте обновить страницу или открыть её в другом браузере.</p>');
   });

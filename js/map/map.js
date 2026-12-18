@@ -10,8 +10,10 @@ const STEP = 0.1;                           // высота одной ступ�
 const alphaOf = (i, n) => i === 0 ? 0.62 : 0.26 + 0.2 * (i / (n - 1));
 const boostOf = (i, n) => 0.6 * Math.pow(i / Math.max(1, n - 1), 1.15);
 
+// цвета берутся у самого блока карты: в тёмной карусели на главной они свои, не как у страницы
+let colorSrc = document.documentElement;
 function cssColor(name){
-  const c = new THREE.Color(); c.setStyle(getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888'); return c;
+  const c = new THREE.Color(); c.setStyle(getComputedStyle(colorSrc).getPropertyValue(name).trim() || '#888'); return c;
 }
 
 const VERT = `
@@ -45,7 +47,9 @@ function shapesFrom(polys){
   });
 }
 
-export async function mountMap(host){
+export async function mountMap(host, opts = {}){
+  const TOUR = !!opts.tour;
+  colorSrc = host;          // режим карусели: облёт городов, без карточек, без зума колесом
   const data = await fetch(BASE + 'layers.json?v=4').then(r => r.json());
   if (!host.isConnected) return;
 
@@ -55,7 +59,7 @@ export async function mountMap(host){
   const W = maxX - minX, D = maxY - minY;
 
   const ink = cssColor('--ink'), paper = cssColor('--paper');
-  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  const isDark = () => !!host.closest('.hero') || document.documentElement.dataset.theme === 'dark';
   const shadowFor = () => isDark() ? 0.5 : 0.55;
   const hiFor = () => isDark() ? new THREE.Color(1, 0.97, 0.88) : new THREE.Color(0, 0, 0);
   const shared = {
@@ -127,7 +131,12 @@ export async function mountMap(host){
     const cnt = byCity.get(city).length + (home ? regional.length : 0);
     el.innerHTML = '<b></b><span></span>'; el.firstChild.textContent = city; el.lastChild.textContent = cnt;
     el.setAttribute('aria-label', city + ': изданий — ' + cnt);
-    el.addEventListener('click', e => { e.stopPropagation(); openPop(city, el); });
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!TOUR) return openPop(city, el);
+      const list = byCity.get(city);                  // в карусели — сразу к статье, у Екатеринбурга — на карту
+      location.hash = list.length === 1 && !(city === HOME && regional.length) ? '#/a/' + list[0].slug : '#/map';
+    });
     labels.appendChild(el);
     return { city, g, rings, stem, head, len, el, n, home };
   });
@@ -155,6 +164,7 @@ export async function mountMap(host){
   controls.target.set(0, 0, 0); controls.enableDamping = true; controls.dampingFactor = 0.07;
   controls.minDistance = 2.2; controls.maxPolarAngle = Math.PI * 0.46;
   controls.enabled = false;
+  if (TOUR){ controls.enableZoom = false; controls.enablePan = false; }
 
   // камера: вся страна по ширине экрана
   const END = new THREE.Vector3();
@@ -162,7 +172,7 @@ export async function mountMap(host){
     const dir = (aspect < 1 ? new THREE.Vector3(0, 0.86, 0.51) : new THREE.Vector3(0, 0.6, 0.8)).normalize();
     const vf = THREE.MathUtils.degToRad(cam.fov), hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
     // по высоте кадра видна проекция глубины карты: D * dir.y
-    const d = Math.max((W * 0.56) / Math.tan(hf / 2), (D * dir.y * 0.8) / Math.tan(vf / 2));
+    const d = Math.max((W * (TOUR ? 0.74 : 0.56)) / Math.tan(hf / 2), (D * dir.y * 0.8) / Math.tan(vf / 2));
     END.copy(dir).multiplyScalar(d); controls.maxDistance = d * 1.8;
   }
   function resize(){
@@ -172,6 +182,53 @@ export async function mountMap(host){
     if (!controls.enabled){ cam.position.copy(END); controls.update(); }
   }
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
+
+
+  // ---- облёт городов (слайд карусели) ----
+  let touring = TOUR, tourStart = 0, tourIdx = -1;
+  const tourCap = TOUR ? Object.assign(document.createElement('div'), { className: 'map-tour' }) : null;
+  if (tourCap) host.appendChild(tourCap);
+  const tourOrder = (() => {               // от Екатеринбурга к ближайшему следующему
+    const left = pins.slice(), out = [];
+    let cur = left.find(p => p.home) || left[0];
+    while (cur){ out.push(cur); left.splice(left.indexOf(cur), 1);
+      cur = left.sort((a, b) => a.g.position.distanceTo(cur.g.position) - b.g.position.distanceTo(cur.g.position))[0]; }
+    return out;
+  })();
+  const MOVE = 1000, HOLD = 1100, TOUR0 = 4400;
+  const camFrom = new THREE.Vector3(), tgtFrom = new THREE.Vector3(), camTo = new THREE.Vector3(), tgtTo = new THREE.Vector3();
+  const ease2 = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  function aim(p, i){
+    camFrom.copy(cam.position); tgtFrom.copy(controls.target);
+    if (p){ p.g.getWorldPosition(tgtTo); tgtTo.y += 0.15; camTo.copy(END).multiplyScalar(0.4).add(tgtTo); }
+    else { tgtTo.set(0, 0, 0); camTo.copy(END); }
+    tourIdx = i;
+    pins.forEach(q => q.el.classList.toggle('on', q === p));
+    if (tourCap){
+      if (p){
+        const list = byCity.get(p.city).concat(p.home ? regional : []);
+        tourCap.innerHTML = '<b></b><span></span>';
+        tourCap.firstChild.textContent = p.city;
+        tourCap.lastChild.textContent = list.map(a => a.name).join(' · ');
+        tourCap.classList.add('on');
+      } else tourCap.classList.remove('on');
+    }
+  }
+  function tourStep(now){
+    if (!touring) return;
+    const t = now - T0 - TOUR0; if (t < 0) return;
+    const slot = MOVE + HOLD, i = Math.floor(t / slot);
+    if (i !== tourIdx) aim(tourOrder[i] || null, i);
+    const k = Math.min(1, (t - i * slot) / MOVE), e = ease2(k);
+    cam.position.lerpVectors(camFrom, camTo, e); controls.target.lerpVectors(tgtFrom, tgtTo, e);
+    if (i >= tourOrder.length && k >= 1) stopTour(true);
+  }
+  function stopTour(done){
+    if (!touring) return;
+    touring = false; pins.forEach(q => q.el.classList.remove('on')); tourCap && tourCap.classList.remove('on');
+    controls.autoRotate = true; controls.autoRotateSpeed = 0.35;
+  }
+  if (TOUR) controls.addEventListener('start', () => { stopTour(); controls.autoRotate = false; });
 
   // смена темы — плавная перекраска
   const fromInk = new THREE.Color(), fromPaper = new THREE.Color(), fromHi = new THREE.Color();
@@ -199,6 +256,7 @@ export async function mountMap(host){
     shared.uProg.value = t;
     group.position.copy(FROM).multiplyScalar(1 - easeOut(Math.min(1, t * 1.25)));
     if (!controls.enabled && t >= 1){ controls.enabled = true; host.classList.add('ready'); }
+    if (TOUR) tourStep(now);
     controls.update();
     if (now < watchUntil) retarget();
     if (tc < 1){

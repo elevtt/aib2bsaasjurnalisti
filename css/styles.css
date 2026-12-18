@@ -297,3 +297,16 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
   .map-pin span{min-width:15px;height:15px;font-size:9.5px;padding:0 4px}
   .map-pin.home{font-size:12px;padding:4px 5px 4px 9px}
 }
+/* Карта в карусели */
+.map-host.map-slide{position:absolute;inset:0}
+.map-slide .map-pin{font-size:11px;padding:4px 5px 4px 9px}
+.map-slide .map-pin.home{font-size:12.5px;padding:5px 6px 5px 10px}
+.map-slide .map-pin span{min-width:16px;height:16px;font-size:10px}
+.map-tour{position:absolute;left:18px;top:14px;max-width:calc(100% - 36px);z-index:3;padding:9px 13px;border-radius:10px;
+  background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--line);opacity:0;transform:translateY(-6px);transition:opacity .45s,transform .45s;pointer-events:none}
+.map-tour.on{opacity:1;transform:none}
+.map-tour b{display:block;font:700 15px/1.2 var(--sans);color:var(--accent)}
+.map-tour span{display:block;margin-top:3px;font:500 13px/1.35 var(--sans);color:var(--ink)}
+/* в тёмной карусели карта всегда светлая на тёмном */
+.map-slide{--ink:#efe9da;--paper:#1a1611;--line:rgba(239,233,218,.22);--muted:#cbc3b0}
