@@ -119,10 +119,10 @@ function carousel(){
   const arts = (window.ARTIFACTS||[]).filter(x => x.model && x.carousel !== false);
   // случайный экспонат при каждой загрузке страницы
   const pick = arts.length ? arts[Math.floor(Math.random() * arts.length)] : null;
-  const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.model, name:'Артефакты',
+  const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.carouselModel || pick.model, name:'Артефакты',
       kind:'Раздел', orbit: pick.carouselOrbit || pick.orbit,
       text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + pick.name.replace(/^./, c => c.toLowerCase()) + '.',
-      cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85, autoplay: !!pick.autoplay }] : [];
+      cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85, autoplay: pick.carouselAutoplay ?? !!pick.autoplay }] : [];
   // слайд «Карта редакций»: живая карта области с облётом городов
   const cities = new Set(A.map(a => a.city).filter(c => c && !/област/i.test(c)));
   const plural = (n, f) => n % 10 === 1 && n % 100 !== 11 ? f[0] : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? f[1] : f[2]);
