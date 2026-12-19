@@ -13,7 +13,7 @@
 | `js/core/theme.js` | Ночная тема. Ранний скрипт в `index.html` ставит тему до отрисовки. |
 | `js/data/data.js` | `window.ARTICLES` — издания каталога. |
 | `js/data/persons.js` | `window.PERSONS` — биографии. |
-| `js/data/events.js` | `window.EVENTS` — события. Сейчас пустой массив. |
+| `js/data/events.js` | `window.EVENTS` — десять статей раздела «События и факты». |
 | `js/data/artifacts.js` | `window.ARTIFACTS` — предметы, точки на модели и имя особого режима. Это данные, не сценарий. |
 | `js/core/app.js` | Маршруты, карточки, карусель, обычный просмотр модели. |
 | `js/artifacts/typewriter.js` | Печать на машинке. Функция `typewriterControls` объявлена глобально. |
@@ -63,7 +63,9 @@
 
 Издание (`js/data/data.js`): `slug`, `name`, `kind`, `group`, `city`, `year`, `active`, `image`, `author`, `created`, `merits`, `now`, `model`. Поля `imageW` и `imageH` сайт не читает. Текст статьи — три абзаца: создание, заслуги и трудности, сегодняшний день.
 
-Биография и событие: `slug`, `name`, `role`, `birth`, `path`, `works`, `awards`, `death`, `credit`. Пустые блоки на сайте не выводятся. В редакторе предел 700 знаков вместе с заголовком, родом занятий и подписью.
+Биография: `slug`, `name`, `role`, `birth`, `path`, `works`, `awards`, `death`, `credit`. Пустые блоки на сайте не выводятся. В редакторе предел 700 знаков вместе с заголовком, родом занятий и подписью.
+
+Событие: `slug`, `name`, `role`, `paragraphs`, `credit`. `role` — строка под заголовком. `paragraphs` — один или несколько абзацев. В редакторе абзацы в одном поле, разделённые пустой строкой. Предела в 700 знаков у событий нет.
 
 Предмет (`js/data/artifacts.js`): `slug`, `name`, `type`, `kind`, `model`, `poster`, `orbit`, `carouselOrbit`, `exposure`, `controls`, `cap`, `publication`, `desc`, `facts`, `spots`. `publication` — `slug` издания. `carousel: false` убирает предмет из случайного показа на главной. Пустой `desc` не выводится. `controls` равен `dictaphone`, `typewriter` или `fax`; без этого поля модель только вращается. Точка в `spots` с `action` становится кнопкой.
 

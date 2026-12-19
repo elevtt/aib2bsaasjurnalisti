@@ -202,7 +202,7 @@ function renderEditor(){
     html += field('Сейчас', area('now', item.now));
     html += fileField('imageFile', 'Фотография');
     html += fileField('modelFile', '3D-файл, если нужен');
-  } else if (section === 'persons' || section === 'events') {
+  } else if (section === 'persons') {
     html += field('Заголовок', input('name', item.name));
     html += field('Род занятий', input('role', item.role));
     html += field('Рождение и образование', area('birth', item.birth));
@@ -213,6 +213,12 @@ function renderEditor(){
     html += field('Подпись составителя', input('credit', item.credit));
     const n = bioCount(item);
     html += '<p class="count' + (n > 700 ? ' warn' : '') + '">' + n + ' знаков с пробелами. Предел — 700.</p>';
+  } else if (section === 'events') {
+    html += field('Заголовок', input('name', item.name));
+    html += field('Строка под заголовком', input('role', item.role));
+    html += field('Текст', area('text', (item.paragraphs || []).join('\n\n')));
+    html += field('Подпись составителя', input('credit', item.credit));
+    html += '<p class="note">Абзацы разделяйте пустой строкой.</p>';
   } else {
     html += field('Название', input('name', item.name));
     html += field('Тип', input('type', item.type));
@@ -277,8 +283,11 @@ function readForm(item){
     item.city = take('city'); item.year = Number(take('year')) || item.year;
     item.active = take('active') === '1'; item.author = take('author') || null;
     item.created = take('created'); item.merits = take('merits'); item.now = take('now');
-  } else if (section === 'persons' || section === 'events') {
+  } else if (section === 'persons') {
     ['name','role','birth','path','works','awards','death','credit'].forEach(k => item[k] = take(k));
+  } else if (section === 'events') {
+    item.name = take('name'); item.role = take('role'); item.credit = take('credit');
+    item.paragraphs = take('text').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
   } else {
     item.name = take('name'); item.type = take('type'); item.kind = take('kind');
     item.desc = take('desc'); item.cap = take('cap'); item.publication = take('publication') || null;
@@ -332,6 +341,8 @@ document.getElementById('add').addEventListener('click', () => {
     ? { slug:'', name:'Новое издание', kind:'Газета', group:'Газеты', city:'', year:new Date().getFullYear(), active:true, image:'', author:null, created:'', merits:'', now:'', model:null }
     : section === 'artifacts'
     ? { slug:'', name:'Новый артефакт', type:'Техника редакции', kind:'Предмет', model:'', poster:'', orbit:'28deg 70deg auto', cap:'вращайте и приближайте модель.', publication:null, desc:'', facts:[], spots:[] }
+    : section === 'events'
+    ? { slug:'', name:'Новая статья', role:'', paragraphs:[], credit:'' }
     : { slug:'', name:'Новая статья', role:'', birth:'', path:'', works:'', awards:'', death:'', credit:'' };
   blank.slug = uniqueSlug(draft[section], blank.name);
   draft[section].unshift(blank);
@@ -344,7 +355,7 @@ document.getElementById('editor').addEventListener('submit', async e => {
   const item = list(section).find(x => x.slug === current);
   if (!item) return;
   const data = readForm(item);
-  if ((section === 'persons' || section === 'events') && bioCount(item) > 700) {
+  if (section === 'persons' && bioCount(item) > 700) {
     const msg = document.getElementById('save-msg');
     msg.className = 'note msg';
     msg.textContent = 'Статья длиннее 700 знаков. Сократите текст и сохраните снова.';
