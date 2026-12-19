@@ -84,7 +84,7 @@ function home(){
 
   <section class="section" id="catalog"><div class="wrap">
     <h2>Каталог изданий</h2>
-    <p class="lede">Одиннадцать статей в демонстрационной версии. Каждая построена по схеме: создание, заслуги и трудности, сегодняшний день.</p>
+    <p class="lede">Газеты, журналы и телекомпании, оставившие след в истории Свердловской области.</p>
     <hr class="rule">
     <div class="filters">
       ${groups.map(g => `<button class="chip" data-g="${esc(g)}">${esc(g)}</button>`).join('')}
@@ -97,7 +97,7 @@ function home(){
 
   <section class="section" id="timeline" style="background:var(--paper2)"><div class="wrap">
     <h2>Хроника основания</h2>
-    <p class="lede">Когда появились издания из каталога.</p>
+    <p class="lede">Когда и где появлялись издания, рассказывавшие о жизни региона.</p>
     <div class="timeline">
       ${tl.map(a => `<div class="tl-item"><div class="tl-year">${a.year}</div><a href="#/a/${a.slug}">${esc(a.name)}</a><small>${esc(a.kind)} · ${esc(a.city)}</small></div>`).join('')}
     </div>
@@ -121,14 +121,13 @@ function carousel(){
   const pick = arts.length ? arts[Math.floor(Math.random() * arts.length)] : null;
   const artSlide = pick ? [{ isArt:true, slug:'artifacts', model:pick.carouselModel || pick.model, name:'Артефакты',
       kind:'Раздел', orbit: pick.carouselOrbit || pick.orbit,
-      text:'Предметы из истории свердловских редакций в 3D: техника, документы, награды. Например, ' + pick.name.replace(/^./, c => c.toLowerCase()) + '.',
+      text:'То, что стояло на редакционных столах и полках.',
       cap: pick.name, artSlug: pick.slug, exposure: pick.exposure || .85, autoplay: pick.carouselAutoplay ?? !!pick.autoplay }] : [];
   // слайд «Карта редакций»: живая карта области с облётом городов
   const cities = new Set(A.map(a => a.city).filter(c => c && !/област/i.test(c)));
   const plural = (n, f) => n % 10 === 1 && n % 100 !== 11 ? f[0] : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? f[1] : f[2]);
   const mapSlide = [{ isMap:true, slug:'map', name:'Карта редакций', kind:'Раздел',
-      text: A.length + ' ' + plural(A.length, ['издание','издания','изданий']) + ' в ' + cities.size + ' ' + plural(cities.size, ['городе','городах','городах']) +
-            ' области — от Красноуфимска до Нижней Салды. Нажмите на город, чтобы перейти к статье.' }];
+      text:'Где в области живут редакции.' }];
   const slides = artSlide.concat(mapSlide, A.filter(a => a.model).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
@@ -242,7 +241,7 @@ function artifacts(){
   document.title = 'Артефакты — Энциклопедия СМИ Свердловской области';
   const types = ['Все', ...Array.from(new Set(ART.map(x => x.type)))];
   app.innerHTML = `<div class="wrap section"><h2>Артефакты</h2><hr class="rule">
-    <p class="lead">Предметы, связанные с историей изданий: техника редакций, документы, награды. Каждый можно покрутить, приблизить и рассмотреть вблизи.</p>
+    <p class="lead">Предметы разных эпох, через которые можно прикоснуться к истории журналистики.</p>
     <div class="chips" id="atypes">${types.map((t,i)=>`<button class="chip${i?'':' on'}" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
     <div class="grid" id="agrid"></div></div>`;
   const draw = t => { document.getElementById('agrid').innerHTML = ART.filter(x => t==='Все' || x.type===t).map(artCard).join(''); };
@@ -283,7 +282,7 @@ const FACTS = (window.EVENTS||[]).slice();
 function bioCard(x, base){
   return `<a class="card bio-card" href="#/${base}/${x.slug}">
     <div class="body"><div class="meta">${esc(x.role || '')}</div><h3>${esc(x.name)}</h3>
-    <div class="snip">${esc(x.birth || x.path || '')}</div></div></a>`;
+    <div class="snip">${esc(x.birth || x.path || (x.paragraphs && x.paragraphs[0]) || '')}</div></div></a>`;
 }
 function bioIndex(title, list, base, lede){
   document.title = title + ' — Энциклопедия СМИ Свердловской области';
@@ -315,19 +314,40 @@ function bioArticle(list, slug, base, sectionTitle, sectionHash){
   window.scrollTo(0,0);
 }
 function persons(){
-  bioIndex('Персоны', PEOPLE, 'person', 'Десять биографических статей. Каждая до 700 знаков: заголовок, род занятий, путь, книги и награды, подпись составителя.');
+  bioIndex('Персоны', PEOPLE, 'person', 'Журналисты, редакторы, писатели и другие люди, оставившие след в истории уральских СМИ.');
 }
 function personPage(slug){ bioArticle(PEOPLE, slug, 'person', 'Персоны', 'persons'); }
-function events(){
-  bioIndex('События и факты', FACTS, 'event', 'Статьи раздела будут устроены так же, как биографии: заголовок, краткая характеристика, факты по блокам и подпись составителя.');
+function eventArticle(slug){
+  const x = FACTS.find(y => y.slug === slug);
+  if (!x) { app.innerHTML = '<div class="wrap section"><h2>Статья не найдена</h2><a href="#/events">К разделу</a></div>'; return; }
+  const i = FACTS.findIndex(y => y.slug === slug);
+  const prev = FACTS[(i - 1 + FACTS.length) % FACTS.length], next = FACTS[(i + 1) % FACTS.length];
+  const paras = (x.paragraphs || []).filter(Boolean);
+  document.title = x.name + ' — События и факты';
+  app.innerHTML = `<article class="article"><div class="wrap">
+    <div class="crumbs"><a href="#/">Энциклопедия</a> / <a href="#/events">События и факты</a></div>
+    <div class="art-head"><div class="meta">${esc(x.role || '')}</div><h1>${esc(x.name)}</h1></div>
+    <div class="text bio-text">
+      ${paras.map(p => `<p>${esc(p)}</p>`).join('')}
+      ${x.credit ? `<div class="byline">${esc(x.credit)}</div>` : ''}
+    </div>
+    ${FACTS.length > 1 ? `<nav class="pn">
+      <a href="#/event/${prev.slug}"><small>← Предыдущая</small><span>${esc(prev.name)}</span></a>
+      <a class="r" href="#/event/${next.slug}"><small>Следующая →</small><span>${esc(next.name)}</span></a>
+    </nav>` : ''}
+  </div></article>`;
+  window.scrollTo(0,0);
 }
-function eventPage(slug){ bioArticle(FACTS, slug, 'event', 'События и факты', 'events'); }
+function events(){
+  bioIndex('События и факты', FACTS, 'event', 'Памятные даты, важные события и малоизвестные страницы истории уральской журналистики.');
+}
+function eventPage(slug){ eventArticle(slug); }
 
 function about(){
   document.title = 'О проекте — Энциклопедия СМИ Свердловской области';
   app.innerHTML = `<div class="wrap section about"><h2>О проекте</h2><hr class="rule">
-    <p>Энциклопедия собирает истории газет, телекомпаний и журналов Свердловской области. Каждая статья — словарная карточка до 700 знаков по единой схеме: создание, заслуги и трудности, сегодняшний день.</p>
-    <p>К статьям добавляются 3D-модели связанных объектов: памятников, зданий, предметов. Их можно вращать и приближать, а на телефоне — поставить на стол через дополненную реальность.</p>
+    <p>Истории изданий, людей и событий, составляющих журналистское наследие Свердловской области.</p>
+    <p>Рядом со статьями стоят трёхмерные модели памятников, зданий и редакционных предметов. Модель можно повернуть и приблизить, а на телефоне поставить на стол.</p>
     <p>Свердловский творческий союз журналистов.</p></div>`;
   window.scrollTo(0,0);
 }
@@ -335,7 +355,7 @@ function about(){
 function mapPage(){
   document.title = 'Карта — Энциклопедия СМИ Свердловской области';
   app.innerHTML = `<section class="map-page" aria-label="Рельефная карта Свердловской области">
-    <div class="map-host" id="mapHost"><p class="map-hint">Нажмите на город, чтобы увидеть редакции</p></div></section>`;
+    <div class="map-host" id="mapHost"><p class="map-hint">География региональных СМИ: города, редакции и связанные с ними истории. Нажмите на город, чтобы увидеть редакции.</p></div></section>`;
   window.scrollTo(0,0);
   const top = document.querySelector('.top');
   if (top) document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px');
