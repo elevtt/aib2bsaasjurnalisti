@@ -128,7 +128,7 @@ function carousel(){
   const plural = (n, f) => n % 10 === 1 && n % 100 !== 11 ? f[0] : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? f[1] : f[2]);
   const mapSlide = [{ isMap:true, slug:'map', name:'Карта редакций', kind:'Раздел',
       text:'Где в области живут редакции.' }];
-  const slides = artSlide.concat(mapSlide, A.filter(a => a.model).sort((x,y) => {
+  const slides = artSlide.concat(mapSlide, A.filter(a => a.model && a.carousel !== false).sort((x,y) => {
     const i = SLIDE_ORDER.indexOf(x.slug), j = SLIDE_ORDER.indexOf(y.slug);
     return (i<0?99:i) - (j<0?99:j);
   }));
