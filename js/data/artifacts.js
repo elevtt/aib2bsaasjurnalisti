@@ -179,7 +179,7 @@ window.ARTIFACTS = [
     name: "Пишущая машинка «Erika» с дарственной надписью",
     type: "Техника редакции",
     kind: "Предмет",
-    model: "models/typewriter-erika.glb?v=2",
+    model: "models/typewriter-erika.glb?v=3",
     poster: "img/typewriter-erika.jpg",
     orbit: "28deg 62deg 0.78m",
     carouselOrbit: "28deg 66deg auto",

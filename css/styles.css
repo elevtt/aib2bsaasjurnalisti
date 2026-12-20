@@ -310,3 +310,22 @@ html.theme-anim .rv{transition:opacity .55s, translate .55s, background-color 1.
 .map-tour span{display:block;margin-top:3px;font:500 13px/1.35 var(--sans);color:var(--ink)}
 /* в тёмной карусели карта всегда светлая на тёмном */
 .map-slide{--ink:#efe9da;--paper:#1a1611;--line:rgba(239,233,218,.22);--muted:#cbc3b0}
+/* шапка: фон продолжается вверх, под панель браузера (iOS/Telegram рисуют страницу под своей панелью) */
+.top::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:inherit;
+  -webkit-backdrop-filter:inherit;backdrop-filter:inherit;pointer-events:none}
+.top{padding-top:max(14px,env(safe-area-inset-top))}
+@media (max-width:640px){
+  .top{display:grid;grid-template-columns:1fr;row-gap:6px;padding:max(10px,env(safe-area-inset-top)) 0 0}
+  .top-left{padding:0 16px}
+  .brand-text{display:flex}
+  .brand-text b{font-size:16px}
+  .brand-mark{font-size:13px;padding:8px 9px}
+  /* меню — одна строка от левого края, листается пальцем */
+  .top nav{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    gap:18px;padding:0 16px 2px;font-size:12.5px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .top nav::-webkit-scrollbar{display:none}
+  .top nav a{flex:none;padding:8px 0 9px}
+  .top nav a[href="#/timeline"]{display:inline-block}
+}
+/* у блоков .wrap.section боковые поля не должны обнуляться */
+.wrap.section{padding-left:clamp(16px,4vw,48px);padding-right:clamp(16px,4vw,48px)}

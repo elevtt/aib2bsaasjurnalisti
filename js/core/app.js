@@ -370,6 +370,10 @@ function route(){
   const h = location.hash.replace(/^#\/?/, '');
   const navKey = h.startsWith('person/') ? 'persons' : h.startsWith('event/') ? 'events' : h;
   document.querySelectorAll('.top nav a').forEach(n => n.classList.toggle('on', n.getAttribute('href') === '#/' + navKey));
+  // на телефоне меню листается: активный пункт подвинуть в видимую часть
+  const onLink = document.querySelector('.top nav a.on'), navEl = document.querySelector('.top nav');
+  if (onLink && navEl && navEl.scrollWidth > navEl.clientWidth)
+    navEl.scrollTo({ left: Math.max(0, onLink.offsetLeft - 16), behavior: 'smooth' });
   if (h.startsWith('a/')) return article(h.slice(2));
   if (h === 'about') return about();
   if (h === 'map') return mapPage();
