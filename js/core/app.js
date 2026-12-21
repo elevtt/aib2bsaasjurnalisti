@@ -168,7 +168,7 @@ function carousel(){
       d.innerHTML = '<div class="map-host map-slide" role="img" aria-label="Карта Свердловской области с городами, где работают редакции"></div>';
       box.appendChild(d);
       const host = d.firstChild;
-      import('../map/map.js?v=20').then(m => m.mountMap(host, { tour: true })).catch(err => console.error(err));
+      import('../map/map.js?v=24').then(m => m.mountMap(host, { tour: true })).catch(err => console.error(err));
     } else {
       d.innerHTML = viewer({ src: a.model, kind: mi.kind, alt: mi.alt, orbit: mi.orbit, exposure: mi.exposure, autoplay: mi.autoplay });
       box.appendChild(d);
@@ -360,7 +360,7 @@ function mapPage(){
   const top = document.querySelector('.top');
   if (top) document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px');
   const host = document.getElementById('mapHost');
-  import('../map/map.js?v=20').then(m => m.mountMap(host)).catch(err => {
+  import('../map/map.js?v=24').then(m => m.mountMap(host)).catch(err => {
     console.error(err);
     host.insertAdjacentHTML('beforeend', '<p class="map-fail">Не удалось показать карту. Попробуйте обновить страницу или открыть её в другом браузере.</p>');
   });

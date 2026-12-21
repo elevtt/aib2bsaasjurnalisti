@@ -74,6 +74,7 @@ window.ARTICLES = [
   "group": "Телевидение",
   "city": "Екатеринбург",
   "year": 1991,
+  "yearEnd": 2003,
   "active": false,
   "image": "img/asv.png",
   "imageW": 200,
